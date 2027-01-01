@@ -128,6 +128,14 @@ The bot can read a posted scoreboard with Claude and score the game once players
 It uses `claude-opus-5-6`. Set `SCOREBOARD_MODEL=claude-haiku-5-5` for a much cheaper model that may make more mistakes.
 Opus 5.6 needs an API account with the normal 30-day data retention. If it declines a picture, another Claude model is tried.
 
+## Support form
+
+Anyone can write to you at `/support`, and the bot sends it to you as a DM. Put your own Discord user ID in `PING_USER_ID`, or
+messages have nobody to go to. Each person can send 3 an hour, and people who aren't signed in can send 10 an hour between them.
+
+To make people who aren't signed in tick a box first, add a free Turnstile widget for your domain in Cloudflare. Then save its
+keys as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The box stays off unless both are set.
+
 ## Leaderboard
 
 Click a column to sort, a stat to show or hide it, and a player to open their graph and full record.

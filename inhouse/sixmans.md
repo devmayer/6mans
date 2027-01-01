@@ -1,5 +1,9 @@
 # What the bot posts in 6mans-log. Newest first. Each heading is posted once, so add a new heading for each update. Only 6mans itself: nothing about Replay Copilot, its app or its help pages goes here.
 
+## 6mans: a spam check on the support form
+
+- If you aren't signed in, [Contact support](/support) asks you to tick a box from Cloudflare first. Signed-in people never see it.
+
 ## Need help? Contact mayor from the website
 
 - **Contact support** is at the bottom of every page on 6mans.com. Say what went wrong, add screenshots if you have them, and the bot sends it straight to mayor on Discord. You'll hear back within 24 hours.
