@@ -1,0 +1,36 @@
+/* Only the app: one centered column, the live match first, then sending replays. Everything else comes from style.css and site.css. */
+.copilot svg.icn { display: inline-block; flex: none; width: 18px; height: 18px; vertical-align: -3px; margin-right: 7px; }
+.copilot > header { flex-wrap: wrap; gap: 8px 14px; padding: 10px max(20px, calc((100% - 1120px) / 2)); }
+.copilot.fit > header { padding-inline: clamp(12px, 1.2vw, 28px); }
+.copilot header .light { padding: 5px 12px; border: 1px solid var(--grid); border-radius: 99px; background: var(--surface); font-size: .9rem; white-space: nowrap; }
+.toolbar { display: flex; flex: none; gap: 2px; white-space: nowrap; } .copilot .toolbar > * { display: inline-flex; align-items: center; padding: 7px 10px; border: 0; border-radius: 8px; background: none; box-shadow: none; color: var(--ink2); font-weight: 600; transition: color .2s, background .2s; }
+.copilot .toolbar > :is(:hover, :focus-visible) { background: #ffffff14; color: var(--ink); } .copilot .toolbar > #quit:hover { color: #ff9a8f; }
+.copilot:not(.fit) > main { max-width: 1160px; margin-inline: auto; padding-block: 24px 56px; }
+.copilot:not(.fit, [data-step]) > main > :not(:empty) { margin-bottom: 28px; }
+.copilot main :is(h2, h3) { display: flex; align-items: center; } .copilot main :is(h2, h3) svg.icn, .sidebox h2 svg.icn { color: var(--go); margin-right: 10px; width: 22px; height: 22px; } .copilot main h3 > img { margin-right: 10px; }
+.copilot main > :is(#replays, #picker, #missed) .card { border-radius: 14px; } .copilot #setup .card { border-radius: 14px; margin: 0; }
+body.fit #missed { display: none; }
+/* Nothing being played: one inviting box instead of a big empty screen. */
+.copilot .lv.idle { display: block; height: auto; position: relative; font-size: 16px; }
+.copilot .lv.idle .lv-bar { justify-content: center; position: absolute; z-index: 1; inset: auto 0 30px; gap: 10px; } .copilot .lv.idle :is(.lv-bar h1, #big, #l-say:empty) { display: none; }
+.copilot .lv.idle .lv-bar button { display: inline-flex; align-items: center; margin: 0; padding: 9px 16px; }   .copilot .lv.idle .lv-bar #l-open { margin: 0; } .copilot .lv-bar button, .sidebox button { white-space: nowrap; } .copilot .lv.idle #again { background: var(--go); border-color: var(--go); color: #10161c; font-weight: 700; } .copilot .lv.idle #again:hover { filter: brightness(1.1); }
+.copilot .lv.idle #now > .card { display: grid; justify-items: center; align-content: center; gap: 6px; padding: 44px 24px 96px; border-radius: 18px; text-align: center; background: radial-gradient(90% 130% at 50% 0, #4db2ff1f, transparent 62%), var(--surface); }
+.copilot .lv.idle .empty h2 { color: var(--ink); text-align: center; font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem); } .copilot .lv.idle .empty p { margin: 0; color: var(--ink2); font-size: 1rem; }
+.copilot .lv.idle .empty::before { content: ""; width: 72px; height: 72px; margin-bottom: 10px; background: url(lab.svg) center / contain no-repeat; }
+.copilot .lv.idle #l-set { position: fixed; z-index: 40; max-height: none; }
+/* Where replays go */
+.copilot #replays > .dh { margin-bottom: 2px; } .copilot #replays > .dh h2 { margin: 0; } .copilot #replays > p { margin: 0 0 14px; } .copilot #replays .grid { align-items: start; gap: 16px; margin: 0; } .copilot #replays .card { margin: 0; } .copilot #replays .card > p { margin: 4px 0 10px; }
+.copilot .finding { padding: 8px 0; } .copilot #replays .finding:last-of-type { border-bottom: 0; } .foldup { margin-top: 12px; border-top: 1px solid var(--grid); padding-top: 10px; } .foldup > summary { cursor: pointer; color: var(--ink2); font-weight: 600; width: max-content; } .foldup > summary:hover { color: var(--ink); }
+.foldup > div { display: grid; gap: 12px; justify-items: start; padding-top: 12px; } .foldup label:has(select) { display: grid; gap: 4px; width: 100%; } .foldup select { width: 100%; max-width: 420px; } .foldup p { margin: 0; }
+.copilot .picker { border-left-width: 1px; border-left-color: var(--grid); } .copilot .picker .epicmark { margin-right: 10px; }
+.lost { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0; border-radius: 14px; border-color: color-mix(in srgb, var(--gold) 55%, var(--grid)); background: linear-gradient(90deg, #ffd1661c, transparent 60%), var(--surface); } .lost :is(h3, p) { margin: 0; } .lost > div { flex: 1 1 320px; } .copilot main .lost h3 svg.icn { color: var(--gold); }
+/* Log and Options */
+.sidebox { position: fixed; z-index: 50; inset: 0 0 0 auto; width: min(560px, 100%); overflow: auto; overscroll-behavior: contain; padding: 20px; background: var(--page); border-left: 1px solid var(--grid); box-shadow: -16px 0 50px #0009; } .sidebox[hidden] { display: none; } .sidebox > .card { margin: 0; border: 0; padding: 0; background: none; } .sidebox h2 { display: flex; align-items: center; margin: 0; } .sidebox .loglist { max-height: none; } .sidebox td { overflow-wrap: anywhere; } .copilot #log:not([hidden]) { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .sidebox:not([hidden]) { animation: slidein .25s var(--ease); } @keyframes slidein { from { translate: 40px 0; opacity: 0; } }
+  .copilot:not([data-step], .fit) > main > * { animation: appear .4s var(--ease) backwards; } .copilot > main > #replays { animation-delay: .06s; } .copilot > main > #picker { animation-delay: .12s; } @keyframes appear { from { opacity: 0; translate: 0 12px; } }
+  .copilot .lv.idle .empty::before { animation: hover 3.6s ease-in-out infinite alternate; } @keyframes hover { to { translate: 0 -6px; } }
+  .copilot #replays .card { transition: border-color .2s, translate .2s var(--ease); } .copilot #replays .card:hover { border-color: color-mix(in srgb, var(--go) 50%, var(--grid)); translate: 0 -2px; }
+}
+@media (max-width: 520px) { .copilot .toolbar svg.icn { display: none; } }
+@media (max-width: 760px) { .toolbar { flex: 0 0 100%; justify-content: space-between; order: 9; } .copilot .toolbar > * { padding: 7px 8px; font-size: .9rem; } .copilot > header .grow { flex: 1; } }

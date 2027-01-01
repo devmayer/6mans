@@ -1,0 +1,1022 @@
+{
+"21": [
+"Backfire",
+"Octane"
+],
+"22": [
+"Breakout",
+"Breakout"
+],
+"23": [
+"Octane",
+"Octane"
+],
+"24": [
+"Paladin",
+"Plank"
+],
+"25": [
+"Road Hog",
+"Octane"
+],
+"26": [
+"Gizmo",
+"Octane"
+],
+"27": [
+"Sweet Tooth",
+"Merc"
+],
+"28": [
+"X-Devil",
+"Hybrid"
+],
+"29": [
+"Hotshot",
+"Dominus"
+],
+"30": [
+"Merc",
+"Merc"
+],
+"31": [
+"Venom",
+"Hybrid"
+],
+"402": [
+"Takumi",
+"Octane"
+],
+"403": [
+"Dominus",
+"Dominus"
+],
+"404": [
+"Scarab",
+"Octane"
+],
+"523": [
+"Zippy",
+"Octane"
+],
+"597": [
+"Back To The Future Time Machine",
+"Dominus"
+],
+"600": [
+"Ripper",
+"Dominus"
+],
+"607": [
+"Grog",
+"Octane"
+],
+"625": [
+"Armadillo",
+"Octane"
+],
+"723": [
+"Hogsticker",
+"Octane"
+],
+"803": [
+"Batmobile (2016)",
+"Plank"
+],
+"1018": [
+"Dominus GT",
+"Dominus"
+],
+"1159": [
+"X-Devil Mk2",
+"Hybrid"
+],
+"1171": [
+"Masamune",
+"Dominus"
+],
+"1172": [
+"Marauder",
+"Octane"
+],
+"1286": [
+"Aftershock",
+"Dominus"
+],
+"1295": [
+"Takumi RX-T",
+"Octane"
+],
+"1300": [
+"Road Hog XL",
+"Octane"
+],
+"1317": [
+"Esper",
+"Hybrid"
+],
+"1412": [
+"Mystery Universal Decal",
+null
+],
+"1416": [
+"Breakout Type-S",
+"Breakout"
+],
+"1475": [
+"Proteus",
+"Octane"
+],
+"1478": [
+"Triton",
+"Octane"
+],
+"1533": [
+"Vulcan",
+"Octane"
+],
+"1568": [
+"Octane ZSR",
+"Octane"
+],
+"1603": [
+"Twin Mill III",
+"Plank"
+],
+"1623": [
+"Bone Shaker",
+"Octane"
+],
+"1624": [
+"Endo",
+"Hybrid"
+],
+"1675": [
+"Ice Charger",
+"Dominus"
+],
+"1689": [
+"Nemesis",
+"Dominus"
+],
+"1691": [
+"Mantis",
+"Plank"
+],
+"1856": [
+"Jäger 619",
+"Hybrid"
+],
+"1883": [
+"Imperator DT5",
+"Dominus"
+],
+"1894": [
+"Samurai",
+"Breakout"
+],
+"1919": [
+"Centio",
+"Plank"
+],
+"1932": [
+"Animus GP",
+"Breakout"
+],
+"2070": [
+"Werewolf",
+"Dominus"
+],
+"2268": [
+"Fast & Furious Dodge Charger",
+"Dominus"
+],
+"2269": [
+"Fast & Furious Nissan Skyline",
+"Hybrid"
+],
+"2298": [
+"Samus's Gunship",
+"Breakout"
+],
+"2313": [
+"Mario NSR",
+"Octane"
+],
+"2665": [
+"The Dark Knight's Tumbler",
+"Octane"
+],
+"2666": [
+"Batmobile (1989)",
+"Dominus"
+],
+"2853": [
+"Twinzer",
+"Octane"
+],
+"2919": [
+"Jurassic Jeep® Wrangler",
+"Octane"
+],
+"2949": [
+"Fast 4WD",
+"Octane"
+],
+"2950": [
+"MR11",
+"Dominus"
+],
+"2951": [
+"Gazella GT",
+"Dominus"
+],
+"3031": [
+"Cyclone",
+"Breakout"
+],
+"3138": [
+"Mystery Item",
+null
+],
+"3155": [
+"Maverick",
+"Dominus"
+],
+"3156": [
+"Maverick G1",
+"Dominus"
+],
+"3157": [
+"Maverick GXT",
+"Dominus"
+],
+"3265": [
+"McLaren 570S",
+"Dominus"
+],
+"3311": [
+"Komodo",
+"Breakout"
+],
+"3315": [
+"Random Certified Item",
+null
+],
+"3316": [
+"Random Painted Item",
+null
+],
+"3426": [
+"Diestro",
+"Dominus"
+],
+"3451": [
+"Nimbus",
+"Hybrid"
+],
+"3582": [
+"Insidio",
+"Hybrid"
+],
+"3594": [
+"Artemis G1",
+"Plank"
+],
+"3614": [
+"Artemis",
+"Plank"
+],
+"3622": [
+"Artemis GXT",
+"Plank"
+],
+"3702": [
+"Tygris",
+"Hybrid"
+],
+"3875": [
+"Guardian GXT",
+"Dominus"
+],
+"3879": [
+"Guardian",
+"Dominus"
+],
+"3880": [
+"Guardian G1",
+"Dominus"
+],
+"4014": [
+"K.I.T.T.",
+"Dominus"
+],
+"4155": [
+"Ecto-1",
+"Dominus"
+],
+"4268": [
+"Sentinel",
+"Plank"
+],
+"4284": [
+"Fennec",
+"Octane"
+],
+"4318": [
+"Mudcat",
+"Octane"
+],
+"4319": [
+"Mudcat G1",
+"Octane"
+],
+"4320": [
+"Mudcat GXT",
+"Octane"
+],
+"4367": [
+"Chikara GXT",
+"Dominus"
+],
+"4472": [
+"Chikara",
+"Dominus"
+],
+"4473": [
+"Chikara G1",
+"Dominus"
+],
+"4745": [
+"Ronin GXT",
+"Dominus"
+],
+"4770": [
+"Dominus",
+null
+],
+"4780": [
+"Battle Bus",
+"Merc"
+],
+"4781": [
+"Peregrine TT",
+"Dominus"
+],
+"4782": [
+"Psyclops",
+null
+],
+"4861": [
+"Ronin",
+"Dominus"
+],
+"4864": [
+"Ronin G1",
+"Dominus"
+],
+"4906": [
+"Harbinger",
+"Octane"
+],
+"5020": [
+"Outlaw",
+"Octane"
+],
+"5039": [
+"Harbinger GXT",
+"Octane"
+],
+"5188": [
+"Scarab",
+null
+],
+"5265": [
+"Formula 1 2021",
+"Plank"
+],
+"5361": [
+"Dingo",
+"Octane"
+],
+"5364": [
+"Black Market Drop",
+null
+],
+"5365": [
+"Exotic Drop",
+null
+],
+"5366": [
+"Import Drop",
+null
+],
+"5367": [
+"Special Drop",
+null
+],
+"5368": [
+"Sport Drop",
+null
+],
+"5369": [
+"Deluxe Drop",
+null
+],
+"5470": [
+"R3MX",
+"Hybrid"
+],
+"5488": [
+"R3MX GXT",
+"Hybrid"
+],
+"5547": [
+"007's Aston Martin DB5",
+"Octane"
+],
+"5709": [
+"NASCAR Ford Mustang",
+"Dominus"
+],
+"5713": [
+"Ford F-150 RLE",
+"Octane"
+],
+"5773": [
+"NASCAR Toyota Camry",
+"Dominus"
+],
+"5823": [
+"NASCAR Chevrolet Camaro",
+"Dominus"
+],
+"5837": [
+"Outlaw GXT",
+"Octane"
+],
+"5858": [
+"Tyranno",
+"Dominus"
+],
+"5879": [
+"Fast & Furious Pontiac Fiero",
+"Hybrid"
+],
+"5951": [
+"Jackal",
+"Octane"
+],
+"5964": [
+"Lamborghini Huracán STO",
+"Dominus"
+],
+"5979": [
+"Tyranno GXT",
+"Dominus"
+],
+"6122": [
+"Masamune",
+"Dominus"
+],
+"6243": [
+"Nexus",
+"Breakout"
+],
+"6244": [
+"BMW M240i",
+"Dominus"
+],
+"6247": [
+"McLaren 765LT",
+"Dominus"
+],
+"6260": [
+"007's Aston Martin Valhalla",
+"Dominus"
+],
+"6489": [
+"Nexus SC",
+"Breakout"
+],
+"6836": [
+"Ford Mustang Shelby GT350R RLE",
+"Dominus"
+],
+"6939": [
+"Ford Mustang Mach-E RLE",
+"Octane"
+],
+"7012": [
+"Tesla Cybertruck",
+"Hybrid"
+],
+"7052": [
+"Formula 1 2022",
+"Plank"
+],
+"7211": [
+"Mamba",
+"Dominus"
+],
+"7336": [
+"Nomad",
+"Merc"
+],
+"7337": [
+"NASCAR Next Gen Chevrolet Camaro",
+"Dominus"
+],
+"7338": [
+"NASCAR Next Gen Ford Mustang",
+"Dominus"
+],
+"7341": [
+"NASCAR Next Gen Toyota Camry",
+"Dominus"
+],
+"7343": [
+"007's Aston Martin DBS",
+"Dominus"
+],
+"7415": [
+"Batmobile (2022)",
+"Dominus"
+],
+"7477": [
+"Nomad GXT",
+"Merc"
+],
+"7512": [
+"Lamborghini Countach LPI 800-4",
+"Dominus"
+],
+"7532": [
+"Maestro",
+"Dominus"
+],
+"7593": [
+"Nissan Z Performance",
+"Dominus"
+],
+"7651": [
+"Redline",
+"Breakout"
+],
+"7696": [
+"Whiplash",
+"Breakout"
+],
+"7772": [
+"Ferrari 296 GTB",
+"Dominus"
+],
+"7815": [
+"Ford Bronco Raptor RLE",
+"Merc"
+],
+"7890": [
+"Fuse",
+"Breakout"
+],
+"7901": [
+"Fast & Furious Mazda RX-7",
+"Breakout"
+],
+"7947": [
+"Honda Civic Type R",
+"Octane"
+],
+"7948": [
+"Honda Civic Type R-LE",
+"Octane"
+],
+"7979": [
+"Stampede",
+"Merc"
+],
+"8006": [
+"Mako",
+"Breakout"
+],
+"8360": [
+"Emperor",
+"Breakout"
+],
+"8361": [
+"Emperor II",
+"Breakout"
+],
+"8383": [
+"Xentari",
+"Octane"
+],
+"8454": [
+"Admiral",
+"Dominus"
+],
+"8524": [
+"Bugatti Centodieci",
+"Plank"
+],
+"8565": [
+"Emperor II: Frozen",
+"Breakout"
+],
+"8566": [
+"Emperor II: Scorched",
+"Breakout"
+],
+"8669": [
+"Ace",
+"Breakout"
+],
+"8806": [
+"Volkswagen Golf II GTI",
+"Octane"
+],
+"8807": [
+"Volkswagen Golf II GTI RLE",
+"Octane"
+],
+"9053": [
+"Fast & Furious Dodge Charger SRT Hellcat",
+"Dominus"
+],
+"9084": [
+"Nissan Silvia",
+"Hybrid"
+],
+"9085": [
+"Nissan Silvia RLE",
+"Hybrid"
+],
+"9088": [
+"Porsche 911 Turbo",
+"Dominus"
+],
+"9089": [
+"Porsche 911 Turbo RLE",
+"Dominus"
+],
+"9140": [
+"Bumblebee",
+"Dominus"
+],
+"9357": [
+"Diesel",
+"Breakout"
+],
+"9388": [
+"Lightning McQueen",
+"Dominus"
+],
+"9427": [
+"Primo",
+"Hybrid"
+],
+"9894": [
+"Scorpion",
+"Dominus"
+],
+"10044": [
+"Beskar",
+"Hybrid"
+],
+"10094": [
+"Ford Mustang GTD",
+"Dominus"
+],
+"10440": [
+"Nissan Fairlady Z",
+"Dominus"
+],
+"10441": [
+"Nissan Fairlady Z RLE",
+"Dominus"
+],
+"10689": [
+"Behemoth",
+"Merc"
+],
+"10694": [
+"Lockjaw",
+"Dominus"
+],
+"10695": [
+"McLaren P1",
+"Dominus"
+],
+"10697": [
+"The Incredibile",
+"Breakout"
+],
+"10698": [
+"1966 Cadillac DeVille",
+"Breakout"
+],
+"10805": [
+"Nissan Skyline GT-R (R32)",
+"Hybrid"
+],
+"10817": [
+"Quadra Turbo-R",
+"Breakout"
+],
+"10822": [
+"McLaren Senna",
+"Breakout"
+],
+"10896": [
+"BMW 1 Series",
+"Octane"
+],
+"10897": [
+"BMW 1 Series RLE",
+"Octane"
+],
+"10900": [
+"Shokunin",
+"Octane"
+],
+"10901": [
+"Shokunin GXT",
+"Octane"
+],
+"11016": [
+"Porsche 911 GT3 RS",
+"Dominus"
+],
+"11038": [
+"Revolver",
+"Breakout"
+],
+"11072": [
+"Team Lightning McQueen",
+"Dominus"
+],
+"11095": [
+"Dodge Charger Daytona Scat Pack",
+"Dominus"
+],
+"11098": [
+"Turtle Van",
+"Merc"
+],
+"11138": [
+"Void Burn",
+"Hybrid"
+],
+"11141": [
+"Lamborghini Urus SE",
+"Hybrid"
+],
+"11314": [
+"Jeep Wrangler Rubicon",
+"Merc"
+],
+"11315": [
+"Ford Mustang Shelby GT500",
+"Dominus"
+],
+"11336": [
+"Dominus: Neon",
+"Dominus"
+],
+"11379": [
+"Ram 1500 RHO",
+"Hybrid"
+],
+"11394": [
+"Azura",
+"Breakout"
+],
+"11505": [
+"Breakout X",
+"Breakout"
+],
+"11534": [
+"BMW M3 (E30)",
+"Dominus"
+],
+"11603": [
+"Fennec ZR-F",
+"Octane"
+],
+"11677": [
+"Chevrolet Corvette ZR1",
+"Breakout"
+],
+"11736": [
+"Recoil AV",
+"Merc"
+],
+"11800": [
+"Megastar",
+"Breakout"
+],
+"11905": [
+"The Mystery Machine",
+"Merc"
+],
+"11932": [
+"Hearse",
+"Hybrid"
+],
+"11933": [
+"Porsche 918 Spyder",
+"Breakout"
+],
+"11941": [
+"Mercedes-AMG GT 63 S",
+"Dominus"
+],
+"11949": [
+"Pontiac Firebird",
+"Breakout"
+],
+"11950": [
+"Chevrolet Astro",
+"Merc"
+],
+"11996": [
+"Mercedes-Benz CLA",
+"Dominus"
+],
+"12104": [
+"Corlay",
+"Octane"
+],
+"12105": [
+"Patty Wagon",
+"Octane"
+],
+"12106": [
+"Magnifique",
+"Dominus"
+],
+"12142": [
+"Homer's Car",
+"Dominus"
+],
+"12173": [
+"Ferrari F40",
+"Breakout"
+],
+"12262": [
+"BMW M4 GT3 EVO",
+"Dominus"
+],
+"12286": [
+"Magnifique GXT",
+"Dominus"
+],
+"12315": [
+"Aston Martin Valhalla",
+"Breakout"
+],
+"12318": [
+"Defender D7X-R",
+"Merc"
+],
+"12324": [
+"GMC Sierra 2500 AT4X",
+"Hybrid"
+],
+"12325": [
+"BMW M2 Racing",
+"Dominus"
+],
+"12335": [
+"Pizza Planet Delivery Truck",
+"Merc"
+],
+"12361": [
+"Chevrolet Corvette Stingray",
+"Dominus"
+],
+"12382": [
+"Maven",
+"Dominus"
+],
+"12484": [
+"Havoc",
+"Breakout"
+],
+"12532": [
+"Porsche Cayenne Turbo Electric",
+"Hybrid"
+],
+"12563": [
+"Zefira",
+"Dominus"
+],
+"12569": [
+"Rivian R1S",
+"Hybrid"
+],
+"12638": [
+"Lamborghini Temerario GT3",
+"Dominus"
+],
+"12652": [
+"Chrysler Pacifica",
+"Hybrid"
+],
+"12657": [
+"Ryza T60",
+"Breakout"
+],
+"12658": [
+"Hyundai Ioniq 6",
+"Breakout"
+],
+"12669": [
+"Nissan 350Z",
+"Dominus"
+],
+"12779": [
+"Jeep Wrangler JK",
+"Octane"
+],
+"12781": [
+"Dodge Viper GTS-R",
+"Dominus"
+],
+"12814": [
+"Ryza Trophy",
+"Octane"
+],
+"12842": [
+"Maserati Stradale",
+"Dominus"
+],
+"12888": [
+"Gummi Ship",
+"Octane"
+],
+"12951": [
+"Cadillac CT5-V Blackwing",
+"Dominus"
+],
+"12999": [
+"Mercedes-Benz 190E Evo II",
+"Dominus"
+],
+"13000": [
+"Mona Car",
+"Merc"
+],
+"13008": [
+"Luxury Drop",
+null
+],
+"13042": [
+"Nissan GT-R Nismo",
+"Dominus"
+],
+"13049": [
+"Mercedes-AMG G 63 'G-Wagon'",
+"Merc"
+],
+"13071": [
+"Dominus GT 76",
+"Dominus"
+],
+"13074": [
+"Volkswagen Golf GTI Edition 50",
+"Octane"
+],
+"13075": [
+"Pareto 5S",
+"Breakout"
+],
+"13201": [
+"Ford Focus RS",
+"Octane"
+],
+"13206": [
+"Ferrari FXX-K EVO",
+"Breakout"
+],
+"13246": [
+"Audi R8",
+"Dominus"
+],
+"13254": [
+"Colt VT",
+"Dominus"
+],
+"13262": [
+"Cadillac Escalade-V",
+"Hybrid"
+],
+"13293": [
+"2027 Nissan Skyline RLE",
+"Hybrid"
+],
+"13295": [
+"2027 Nissan Skyline",
+"Hybrid"
+]
+}

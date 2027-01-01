@@ -1,0 +1,31 @@
+# Hosting on Fly.io. Steps are in README.md under "Hosting it".
+app = "your-app-name"
+primary_region = "iad"
+swap_size_mb = 512  # room to spare on the disk, so running low on memory slows the bot instead of freezing it
+
+[env]
+STAFF_ROLE_ID = ""  # role IDs, separated by commas
+PUBLIC_URL = "https://your-app-name.fly.dev"
+PING_USER_ID = ""  # the Discord user to ping when a replay fails
+
+[mounts]
+source = "data"
+destination = "/data"
+initial_size = "1gb"
+
+[http_service]
+internal_port = 8080
+force_https = true
+auto_stop_machines = "off"  # the bot has to stay connected to Discord
+auto_start_machines = true
+min_machines_running = 1
+
+[[http_service.checks]]
+path = "/healthz"
+interval = "30s"
+timeout = "5s"
+grace_period = "20s"
+
+[[vm]]
+size = "shared-cpu-1x"
+memory = "512mb"
