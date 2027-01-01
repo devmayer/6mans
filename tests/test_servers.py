@@ -1,5 +1,6 @@
 """Several Discord servers at once: none of them may see or change another's data."""
 import asyncio
+import contextvars
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from urllib.parse import parse_qs, urlparse
@@ -130,7 +131,7 @@ def test_commands_need_a_server(bot):
     run(go())
     # Work that was never told its server fails instead of falling back to one.
     with pytest.raises(LookupError):
-        Current(HERE.get).engine
+        contextvars.Context().run(lambda: Current(HERE.get).engine)  # empty, whatever earlier tests left behind
 
 
 def test_confirming_later_still_uses_the_right_server(bot):

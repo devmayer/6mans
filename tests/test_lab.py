@@ -72,6 +72,12 @@ def answers(app, uid, mid):
 
 
 @pytest.fixture(autouse=True)
+def full_speed(monkeypatch):
+    """Linux counts processor time and Windows doesn't, so the tests don't either. The ones about Burst bring their own numbers."""
+    monkeypatch.setattr("inhouse.lab.Burst._used", staticmethod(lambda: None))
+
+
+@pytest.fixture(autouse=True)
 def app_download_on(monkeypatch, tmp_path):
     """Who may download the app is checked whether or not the download is paused right now."""
     monkeypatch.setattr("inhouse.web.APP_PAUSED", False)
