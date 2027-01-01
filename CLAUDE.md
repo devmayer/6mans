@@ -9,6 +9,8 @@ For AI agents, and useful to people too. Each rule has its reason, so you can te
 - **Never put real players' data in tests, examples or screenshots.** Names, IDs and replays belong to people. Use made-up ones.
 - **Never fake a number or a result.** If something can't be known, show a dash or say so. If it's simulated, the page says "simulated".
 - **Never add game files** (rank pictures, sounds). They belong to Psyonix. The code must keep working without them.
+- **Never remove or shrink the 3D models, or their credits.** The stadium, cars and ball in `inhouse/static/lab/shapes` are made by others, who
+  allow it as long as they're named in `CREDITS.txt` and `THIRD-PARTY.md`. Smaller versions were tried and looked bad.
 
 ## Every change
 

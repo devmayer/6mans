@@ -3,7 +3,8 @@
 The code behind [6mans.com](https://6mans.com): a Discord bot for Rocket League queues, and the website that goes with it. Players queue in
 Discord or the browser, get split into teams, vote on the result and climb a ladder. It runs for one server or many.
 
-It also holds the website half of **Replay Copilot**: upload a replay and get stats, habits to work on and shot maps. The small Windows app
+It also holds the website half of **Replay Copilot**: upload a replay and get a 3D view of the
+match, stats, habits to work on and shot maps. The small Windows app
 that goes with it has its own repository: [devmayer/replay-copilot](https://github.com/devmayer/replay-copilot).
 
 | Folder | What's in it |
@@ -13,11 +14,13 @@ that goes with it has its own repository: [devmayer/replay-copilot](https://gith
 | `inhouse/web.py` | The website's addresses |
 | `inhouse/static` | The website's pages |
 | `inhouse/lab`, `inhouse/static/lab` | Replay Copilot: reading replays, stats, and its pages |
+| `inhouse/static/lab/viewer.js`, `viewmenu.js`, `scene.js`, `lights.js` | The 3D replay: the player, its menu, the stadium and cars, and the light |
+| `inhouse/static/lab/shapes` | The stadium, car and ball models, with credits |
 | `inhouse/pages` | The docs shown on the website |
 | `tests` | The tests |
 
-**What's different from the live site.** The 3D replay viewer isn't included: a placeholder sits in its spot (`inhouse/static/lab/viewer.js`). Rocket League's rank pictures belong to
-Psyonix, so ranks are plain badges here. The starter set for training the threat model is left out for its size. Everything else runs.
+**What's different from the live site.** Rocket League's rank pictures belong to Psyonix, so ranks are plain badges here. The site's films are
+left out for their size. The starter set for training the threat model is left out for its size. Everything else runs.
 
 What changed is in [CHANGELOG.md](CHANGELOG.md). Working on the code with an AI agent? Its rules are in [CLAUDE.md](CLAUDE.md).
 

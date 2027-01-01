@@ -1,5 +1,14 @@
 # What the bot posts in copilot-log. Newest first. Each heading is posted once, so add a new heading for each update.
 
+## Replay Copilot: the 3D viewer, rebuilt
+
+- **New menu** at the top left. It opens windows you can drag anywhere: camera, scoreboard, playback, event list, shot chart, boost pickups, kickoffs, player stats and team stats.
+- **Timeline markers** you can switch on and off, each with its count: goals, shots, saves, assists, demos, kickoffs, touches, boosts taken and mistakes. Click one to jump there.
+- **Timeline views**: threat, possession, half control, third control and boost lead.
+- **Name tags and score** are now rounded pills that fill up with each player's boost.
+- **A new look**: near-black background with floating specks, better lighting, sharper shadows and a sharper picture.
+- **Menu size slider** in the menu, from 60% to 200%.
+
 ## Replay Copilot: a new look at the live match
 
 - The clip on the [Live match](/lab#/live) page shows the new layout: every card at once, across the whole screen. It's a real match with the names changed.

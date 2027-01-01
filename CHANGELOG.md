@@ -3,6 +3,17 @@
 What changed in this code. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org). News for players is in `inhouse/sixmans.md` and `inhouse/copilot.md`.
 
+## [1.2.0] - 2027-01-01
+
+### Added
+
+- The 3D replay viewer, with its stadium, car and ball models. Credits are in `THIRD-PARTY.md`.
+- 3D viewer: a menu with windows to drag, timeline markers with counts, timeline views, touch rings, field thirds, and a slider for the size of the menus.
+
+### Changed
+
+- 3D viewer: near-black background, better lighting and sharper shadows. Name tags are pills that show boost.
+
 ## [1.1.0] - 2027-01-01
 
 ### Added

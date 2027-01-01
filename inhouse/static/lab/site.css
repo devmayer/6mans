@@ -115,7 +115,7 @@ body:not(.waiting, .example) .beta { display: none; } header .quiet, header .qui
   select:hover:enabled { background-color: color-mix(in srgb, var(--blue) 9%, var(--surface)); border-color: #ffffff4d; }
   .btn:not(.main):not(.discord):hover, .bars button:hover, .stripbars a:hover { background: color-mix(in srgb, var(--blue) 12%, var(--surface)); border-color: #ffffff4d; }
   summary:hover, td a:hover, li a:hover, .muted a:hover, .note a:hover, .about a:hover, a.ln:hover { color: var(--blue); } .match .sc:hover { color: inherit; }
-  .scrub b:hover, .danger rect:hover { filter: brightness(1.35); } g.mark:hover { filter: brightness(1.5); }
+  g.mark:hover { filter: brightness(1.5); }
 }
 select, summary, .ses, .mini-match, .play, .rung, td a, .about a { transition: color .14s, background-color .14s, border-color .14s, box-shadow .14s; }
 .safety > summary { cursor: pointer; } .safety > summary span { display: block; margin: 4px 0 0 1.1em; color: var(--ink2); } .safety[open] > summary { margin-bottom: 14px; } .safety .shot-pic { max-width: 460px; margin: 14px 0; }

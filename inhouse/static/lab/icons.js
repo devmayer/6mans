@@ -61,7 +61,7 @@ const SAYS = [
   [/^(done|ok$|yes|ready|save these|accept|tick all|keep my spot)/, 'check'], [/^(save|set rating)/, 'save'], [/^(disconnect|leave|sign out|lift)/, 'leave'],
   [/^(remove|delete|take out|empty|clear it|fire the)/, 'bin'], [/^(download|export|get )/, 'get'], [/^(upload|add a replay|add replays|add games|add a game)/, 'send'],
   [/^(join|sign in|play as)/, 'enter'], [/^(add|new |create)/, 'plus'], [/^(copy.*link|link|share)/, 'link'], [/^copy.*image/, 'picture'], [/^copy/, 'copy'], [/^(pick from a folder|open the app's folder)/, 'folder'],
-  [/^(pick|focus|see the moments)/, 'target'], [/^(play|watch|highlights|open live)/, 'play'], [/^pause/, 'pause'], [/^connect/, 'plug'], [/^(back|older|previous|‹)/, 'left'], [/^(newer|next|start$|go to|continue|›)/, 'right'],
+  [/^(pick|focus|see the moments)/, 'target'], [/^(play(?!er)|watch|highlights|open live)/, 'play'], [/^pause/, 'pause'], [/^connect/, 'plug'], [/^(back|older|previous|‹)/, 'left'], [/^(newer|next|start$|go to|continue|›)/, 'right'],
   [/^(live match|stats api)/, 'live'], [/^(transcript|read transcript|log$|match history|matches|all matches|problems)/, 'log'], [/^(match page|full match|open|details|see the match|see the app|whole series)/, 'out'],
   [/^(leaderboard|stat leaders|season)/, 'trophy'], [/(compare|replays with them)/, 'people'], [/^(start new season|rematch|run it|swap|replace)/, 'swap'], [/^(check|refresh|try again|reload|put panels back)/, 'again'],
   [/(stats|totals|activity)$/, 'chart'], [/^(what to work on|hire the)/, 'target'], [/^(edit|rename)/, 'edit'], [/^(settings|options|preview|show display)/, 'sliders'], [/^show/, 'eye'], [/^(hide|fold)/, 'hide'],
