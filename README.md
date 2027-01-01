@@ -7,6 +7,115 @@ It also holds the website half of **Replay Copilot**: upload a replay and get a 
 match, stats, habits to work on and shot maps. The small Windows app
 that goes with it has its own repository: [devmayer/replay-copilot](https://github.com/devmayer/replay-copilot).
 
+## What it looks like
+
+![A replay in 3D, seen from behind a player's car](docs/img/viewer.webp)
+
+Click a section to open it. Every player name in these pictures is made up. Ranks are plain badges here, and Rocket League's own on the live site.
+
+### Replay Copilot
+
+<details>
+<summary><b>3D replays</b></summary>
+
+Watch any replay in the browser. Move the camera freely, follow a player, or let it follow the play.
+
+![The whole field in 3D, with the ball's path](docs/img/viewer-field.webp)
+
+The menu opens windows you can drag: scoreboard, shot chart, boost pickups, kickoffs and more. Marks on the timeline jump to goals, shots, saves and mistakes.
+
+![The menu open, with the scoreboard and shot chart windows](docs/img/viewer-menu.webp)
+
+</details>
+
+<details>
+<summary><b>Match stats</b></summary>
+
+Boost, positioning, movement and mechanics for every player, next to the 3D replay.
+
+![Boost stats for each player](docs/img/match-boost.webp)
+
+Where each player picked up boost. Redder means more.
+
+![Boost pickup heatmaps for each player](docs/img/match-heatmaps.webp)
+
+</details>
+
+<details>
+<summary><b>Your stats and what to work on</b></summary>
+
+Your numbers next to your opponents', over all your games.
+
+![My stats, with win rate, what goes well and what to work on](docs/img/stats.webp)
+
+The mistakes you repeat most, how often they led to a goal, and what to do instead.
+
+![Three habits to work on, with advice](docs/img/work-on.webp)
+
+The plays that mattered most. Click one to watch it in 3D.
+
+![Plays worth rewatching](docs/img/rewatch.webp)
+
+</details>
+
+<details>
+<summary><b>Shot map</b></summary>
+
+Every shot with its direction, speed, height and how likely it was to go in.
+
+![A shot map next to a table of shots](docs/img/shots.webp)
+
+</details>
+
+<details>
+<summary><b>Live match</b></summary>
+
+Live stats while you play. This needs the [Windows app](https://github.com/devmayer/replay-copilot). The picture is a recorded match played back, with made-up names.
+
+![The live match page, with possession, boost and shots](docs/img/live.webp)
+
+</details>
+
+### 6mans
+
+<details>
+<summary><b>Queues and teams</b></summary>
+
+Join from Discord or the browser. When a queue fills, everyone readies up.
+
+![The queues page, with a match waiting for players to ready up](docs/img/queue.webp)
+
+Teams are balanced by rating, or picked by captains. Then everyone votes on the map.
+
+![Two balanced teams and a map vote](docs/img/teams.webp)
+
+</details>
+
+<details>
+<summary><b>Leaderboard and player pages</b></summary>
+
+![The leaderboard, with ratings and the past 24 hours](docs/img/leaderboard.webp)
+
+Every player has a page with their rank, rating over time and stats.
+
+![A player's page, with rank progress and stats](docs/img/player.webp)
+
+</details>
+
+<details>
+<summary><b>Match history</b></summary>
+
+Every match by day. Click a block to open it.
+
+![Match history, one block for each match](docs/img/history.webp)
+
+</details>
+
+## The code
+
+<details>
+<summary><b>What's in each folder</b></summary>
+
 | Folder | What's in it |
 |---|---|
 | `inhouse/bot.py` | The Discord bot |
@@ -18,6 +127,8 @@ that goes with it has its own repository: [devmayer/replay-copilot](https://gith
 | `inhouse/static/lab/shapes` | The stadium, car and ball models, with credits |
 | `inhouse/pages` | The docs shown on the website |
 | `tests` | The tests |
+
+</details>
 
 **What's different from the live site.** Rocket League's rank pictures belong to Psyonix, so ranks are plain badges here. The site's films are
 left out for their size. The starter set for training the threat model is left out for its size. Everything else runs.
@@ -36,7 +147,10 @@ Games or Discord.
 Open http://localhost:8000, choose a player, join a queue and press **Fill with bots**.
 The bots copy your winner vote. Voice channels are simulated. Delete `data/demo.db` to start the demo over.
 
-## Connect it to your server
+## Set it up
+
+<details>
+<summary><b>Connect it to your server</b></summary>
 
 1. Open https://discord.com/developers/applications and create an application.
 2. **Bot** page: reset the token and copy it. No privileged intents are needed.
@@ -58,150 +172,19 @@ above them in Discord's server settings.
 On a new computer, first install Python 3.12 or newer, then:
 `python -m venv .venv` and `.venv\Scripts\python -m pip install -r requirements.txt`.
 
-## How a match runs in Discord
+</details>
 
-1. Players press **Join Queue**. When it fills, everyone is pinged in a new match channel.
-2. Everyone presses **Ready**. Set `ready_seconds` to 0 in `/settings` to skip this.
-3. Players vote for **captains or random teams**, which closes once most agree or after 45 seconds. MMR is on unless
-   most of the match presses **Disable MMR** during that vote. If someone asks but not enough have agreed, the vote
-   stays open until its timer runs out. A 1v1 has no team vote, so MMR stays on. Tied teams are settled at random. With captains, two
-   players chosen at random take turns picking. Use `mmr` and `teams` in `/settings` to fix either choice instead.
-4. The bot waits until all players are in voice. Any voice channel in the server counts. After 10 minutes, or if
-   most players vote to start, it goes ahead and moves latecomers when they connect. A 1v1 doesn't need voice: it starts right away and moves nobody.
-5. The teams are **Blue Team** and **Orange Team**, and which side gets which colour is random. The bot makes a voice
-   channel for each, like "Blue Team - #5" and moves the players in.
-   The match channel also shows a game lobby name and password, and who makes the lobby. Turn that off with
-   `lobby_details` in `/settings`.
-   The join panel moves back to the bottom of its channel a few seconds after anything is posted there.
-6. After the best of 3, players vote for the team that won. The first vote pings everyone and opens voting for
-   5 minutes. The most votes wins, and it ends early once a majority agrees. If it's tied, or nobody has voted an
-   hour after the match started, admins are pinged with buttons to settle it.
-7. Everyone in the team channels goes back to the voice channel they came from (the general one if it no longer exists), the team channels
-   are deleted, and the match channel follows 30 seconds later.
-
-The result message has **Rematch** (same teams, once most players agree) and **Vote MVP**.
-Discord only lets a bot move people who are already connected to a voice channel.
-
-A best of 3 counts as one rated match, whatever the score. With MMR off, a match shows up in the history but
-changes no ratings, records or streaks. A rematch keeps the same MMR choice.
-
-Missing ready-up or pressing **Decline** counts as a dodge. The first two in a week get a
-warning by DM; the third is a one-hour queue ban, and the count starts over. Change this with
-`dodge_limit` and `dodge_ban_minutes` in `/settings`. Turning down a rematch doesn't count.
-Players who block DMs from server members won't get the warning.
-
-## Moving from NeatQueue
-
-Export the leaderboard as a CSV, stop the bot, then run:
-
-```powershell
-.venv\Scripts\python -m inhouse.importer "C:\path\to\leaderboard.csv" --queue 6Mans --start 1000
-```
-
-Players are matched by Discord ID and keep their MMR, record, streaks and peak. `--start` sets
-what new players begin at in every team queue, so they line up with the imported numbers.
-Placement matches are turned off for that queue, so the board keeps its order.
-You can import a newer export the same way until the queue has matches of its own.
-
-A match history export can be brought in too, as long as no matches have finished here yet:
-
-```powershell
-.venv\Scripts\python -m inhouse.importer "C:\path\to\match_history.csv" --history --queue "6Mans=6Mans" --queue "4mans=4Mans"
-```
-
-Give each queue in the file a home here with `OLD=NEW`. A name that doesn't exist here is kept as an archived queue: its
-matches are in the history, but it has no board. Matches keep their old numbers, times and MMR changes, and ratings end up
-where the last match left them. Staff can correct imported matches like any other.
-
-## Corrections, MMR options, shared stats and roles
-
-These are explained in the website's docs, which anyone can read. The files are in `inhouse/pages`, and the menu is `DOCS` in
-`inhouse/web.py`.
-
-## Scoreboard screenshots
-
-The bot can read a posted scoreboard with Claude and score the game once players agree. It's off until you:
-
-1. Create an API key in the Claude Console (https://platform.claude.com) and add some credit.
-2. Save it as a secret: on Fly.io, `fly secrets set ANTHROPIC_API_KEY=...`. On a PC, put it in `.env`.
-3. Turn on **Message Content Intent** for the bot in Discord's developer portal, so it can see pictures posted in match
-   channels. `/scoreboard` works without this.
-4. Run `/outcome autoresolution setup` with an example screenshot.
-
-It uses `claude-opus-5-6`. Set `SCOREBOARD_MODEL=claude-haiku-5-5` for a much cheaper model that may make more mistakes.
-Opus 5.6 needs an API account with the normal 30-day data retention. If it declines a picture, another Claude model is tried.
-
-## Support form
-
-Anyone can write to you at `/support`, and the bot sends it to you as a DM. Put your own Discord user ID in `PING_USER_ID`, or
-messages have nobody to go to. Each person can send 3 an hour, and people who aren't signed in can send 10 an hour between them.
-
-To make people who aren't signed in tick a box first, add a free Turnstile widget for your domain in Cloudflare. Then save its
-keys as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The box stays off unless both are set.
-
-## Leaderboard
-
-Click a column to sort, a stat to show or hide it, and a player to open their graph and full record.
-**Past 24h** graphs each player's MMR over the last day. `/leaderboard` in Discord shows a small version.
-An imported leaderboard has no graphs until its match history is imported as well.
-
-## The bot's profile
-
-Its status changes every 20 seconds between live queues and matches ("6Mans 4/6 · 1 match on"), each leader, matches played
-and /help, with the website after each one. 
-
-## Rank icons
-
-Ranks are D, C, B, A, S and S+. Their pictures in `inhouse/static/ranks` were made for this bot, which uploads them once as its
-own emoji, so they don't use your server's emoji slots. A rank with any other name shows a coloured diamond instead.
-
-`/rankroles` posts buttons for people's real Rocket League MMR range, so it uses four of the game's rank icons (`diamond3`, `champion3`,
-`grandchampion2` and `supersoniclegend`). Those are Psyonix's artwork.
-
-## Match history and transcripts
-
-The portal's **Matches** page shows live and finished matches, with filters and a CSV export for signed-in people.
-
-When a match channel closes, the bot first saves its last 500 messages and up to 20 images. Read them from the
-**Transcript** button on the result, with `/transcript`, or on the portal. Anyone in the server can read them, so
-don't treat a match channel as private. Matches played without their own channel have no transcript.
-
-Discord hides what people type from bots until you allow it: in the developer portal open your app, then **Bot**, turn
-on **Message Content Intent** and save. Until then transcripts show who wrote and when, plus the bot's own messages.
-
-## Parties
-
-`/party invite` asks a friend to join you. When one of you joins a queue, everyone in the party does, and you're put
-on the same team whenever the parties fit. Captains get their own party, and picking one friend brings the others. If a
-captain's picks leave no room, a party can be split. In a 1v1 queue you join alone. A party holds up to 4 and ends
-6 hours after it last changed or queued.
-
-## Reading your data from other programs
-
-`/apitoken` gives you a private token, once. Send it as `Authorization: Bearer YOUR_TOKEN`. Tokens can only read,
-work while you're staff in the server, and allow 60 requests a minute. Like the portal, the API is only on the bot's
-computer until it has a public address.
-
-| Address | What you get |
-|---|---|
-| `/api/state` | Queues with who's in them, running matches, latest results |
-| `/api/queues/1/leaderboard?season=1` | Leaderboard, with the past 24 hours |
-| `/api/players` and `/api/players/ID` | Everyone, or one player's stats and MMR history |
-| `/api/compare/ID/ID` | Two players' stats and record together |
-| `/api/matches?queue=1&player=ID&since=TIME&until=TIME&page=0` | Match history. Times are Unix seconds |
-| `/api/matches/12` and `/api/matches/12/transcript` | One match, and its transcript |
-
-`/webhook` sends a queue's events to an https address as they happen: `JOIN_QUEUE`, `LEAVE_QUEUE`, `MATCH_STARTED`,
-`TEAMS_CREATED`, `SUBSTITUTION`, `MATCH_COMPLETED`, `MATCH_CANCELLED` and `RESULT_CHANGED`. Each has the secret you were
-given in its `Authorization` header. Events are sent once and not retried.
-
-## Testing alone
+<details>
+<summary><b>Testing alone</b></summary>
 
 Run `/testfill` in a queue channel. Test players take the open spots, ready up, draft, and copy
 your votes. They have no Discord account, so only you are moved between voice channels.
 Run `/testclear` afterwards: it undoes those matches and everyone's rating changes from them.
 
-## Letting friends use the portal
+</details>
+
+<details>
+<summary><b>Letting friends use the portal, and hosting it</b></summary>
 
 The Discord side works for everyone as soon as the bot is running. The portal is only
 on your computer until you give it a public address. Run it on an always-on machine,
@@ -247,7 +230,191 @@ anyone but you from adding it.
 
 Back up `inhouse.db` and the `servers` folder. When running on a PC they're in `data`; stop the bot before copying them.
 
-## Commands
+</details>
+
+<details>
+<summary><b>Moving from NeatQueue</b></summary>
+
+Export the leaderboard as a CSV, stop the bot, then run:
+
+```powershell
+.venv\Scripts\python -m inhouse.importer "C:\path\to\leaderboard.csv" --queue 6Mans --start 1000
+```
+
+Players are matched by Discord ID and keep their MMR, record, streaks and peak. `--start` sets
+what new players begin at in every team queue, so they line up with the imported numbers.
+Placement matches are turned off for that queue, so the board keeps its order.
+You can import a newer export the same way until the queue has matches of its own.
+
+A match history export can be brought in too, as long as no matches have finished here yet:
+
+```powershell
+.venv\Scripts\python -m inhouse.importer "C:\path\to\match_history.csv" --history --queue "6Mans=6Mans" --queue "4mans=4Mans"
+```
+
+Give each queue in the file a home here with `OLD=NEW`. A name that doesn't exist here is kept as an archived queue: its
+matches are in the history, but it has no board. Matches keep their old numbers, times and MMR changes, and ratings end up
+where the last match left them. Staff can correct imported matches like any other.
+
+</details>
+
+<details>
+<summary><b>The bot's profile</b></summary>
+
+Its status changes every 20 seconds between live queues and matches ("6Mans 4/6 · 1 match on"), each leader, matches played
+and /help, with the website after each one.
+
+</details>
+
+<details>
+<summary><b>Rank icons</b></summary>
+
+Ranks are D, C, B, A, S and S+. Their pictures in `inhouse/static/ranks` were made for this bot, which uploads them once as its
+own emoji, so they don't use your server's emoji slots. A rank with any other name shows a coloured diamond instead.
+
+`/rankroles` posts buttons for people's real Rocket League MMR range, so it uses four of the game's rank icons (`diamond3`, `champion3`,
+`grandchampion2` and `supersoniclegend`). Those are Psyonix's artwork.
+
+</details>
+
+<details>
+<summary><b>Support form</b></summary>
+
+Anyone can write to you at `/support`, and the bot sends it to you as a DM. Put your own Discord user ID in `PING_USER_ID`, or
+messages have nobody to go to. Each person can send 3 an hour, and people who aren't signed in can send 10 an hour between them.
+
+To make people who aren't signed in tick a box first, add a free Turnstile widget for your domain in Cloudflare. Then save its
+keys as `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The box stays off unless both are set.
+
+</details>
+
+<details>
+<summary><b>Reading replays</b></summary>
+
+Replays are read by [rrrocket](https://github.com/nickbabcock/rrrocket). The server's image installs it by itself. To read them on your own computer, put `rrrocket.exe` in `tools/`, or its path in `RRROCKET`. Without it, everything else still works.
+
+</details>
+
+## How it works
+
+<details>
+<summary><b>How a match runs in Discord</b></summary>
+
+1. Players press **Join Queue**. When it fills, everyone is pinged in a new match channel.
+2. Everyone presses **Ready**. Set `ready_seconds` to 0 in `/settings` to skip this.
+3. Players vote for **captains or random teams**, which closes once most agree or after 45 seconds. MMR is on unless
+   most of the match presses **Disable MMR** during that vote. If someone asks but not enough have agreed, the vote
+   stays open until its timer runs out. A 1v1 has no team vote, so MMR stays on. Tied teams are settled at random. With captains, two
+   players chosen at random take turns picking. Use `mmr` and `teams` in `/settings` to fix either choice instead.
+4. The bot waits until all players are in voice. Any voice channel in the server counts. After 10 minutes, or if
+   most players vote to start, it goes ahead and moves latecomers when they connect. A 1v1 doesn't need voice: it starts right away and moves nobody.
+5. The teams are **Blue Team** and **Orange Team**, and which side gets which colour is random. The bot makes a voice
+   channel for each, like "Blue Team - #5" and moves the players in.
+   The match channel also shows a game lobby name and password, and who makes the lobby. Turn that off with
+   `lobby_details` in `/settings`.
+   The join panel moves back to the bottom of its channel a few seconds after anything is posted there.
+6. After the best of 3, players vote for the team that won. The first vote pings everyone and opens voting for
+   5 minutes. The most votes wins, and it ends early once a majority agrees. If it's tied, or nobody has voted an
+   hour after the match started, admins are pinged with buttons to settle it.
+7. Everyone in the team channels goes back to the voice channel they came from (the general one if it no longer exists), the team channels
+   are deleted, and the match channel follows 30 seconds later.
+
+The result message has **Rematch** (same teams, once most players agree) and **Vote MVP**.
+Discord only lets a bot move people who are already connected to a voice channel.
+
+A best of 3 counts as one rated match, whatever the score. With MMR off, a match shows up in the history but
+changes no ratings, records or streaks. A rematch keeps the same MMR choice.
+
+Missing ready-up or pressing **Decline** counts as a dodge. The first two in a week get a
+warning by DM; the third is a one-hour queue ban, and the count starts over. Change this with
+`dodge_limit` and `dodge_ban_minutes` in `/settings`. Turning down a rematch doesn't count.
+Players who block DMs from server members won't get the warning.
+
+</details>
+
+<details>
+<summary><b>Corrections, MMR options, shared stats and roles</b></summary>
+
+These are explained in the website's docs, which anyone can read. The files are in `inhouse/pages`, and the menu is `DOCS` in
+`inhouse/web.py`.
+
+</details>
+
+<details>
+<summary><b>Scoreboard screenshots</b></summary>
+
+The bot can read a posted scoreboard with Claude and score the game once players agree. It's off until you:
+
+1. Create an API key in the Claude Console (https://platform.claude.com) and add some credit.
+2. Save it as a secret: on Fly.io, `fly secrets set ANTHROPIC_API_KEY=...`. On a PC, put it in `.env`.
+3. Turn on **Message Content Intent** for the bot in Discord's developer portal, so it can see pictures posted in match
+   channels. `/scoreboard` works without this.
+4. Run `/outcome autoresolution setup` with an example screenshot.
+
+It uses `claude-opus-5-6`. Set `SCOREBOARD_MODEL=claude-haiku-5-5` for a much cheaper model that may make more mistakes.
+Opus 5.6 needs an API account with the normal 30-day data retention. If it declines a picture, another Claude model is tried.
+
+</details>
+
+<details>
+<summary><b>Leaderboard</b></summary>
+
+Click a column to sort, a stat to show or hide it, and a player to open their graph and full record.
+**Past 24h** graphs each player's MMR over the last day. `/leaderboard` in Discord shows a small version.
+An imported leaderboard has no graphs until its match history is imported as well.
+
+</details>
+
+<details>
+<summary><b>Match history and transcripts</b></summary>
+
+The portal's **Matches** page shows live and finished matches, with filters and a CSV export for signed-in people.
+
+When a match channel closes, the bot first saves its last 500 messages and up to 20 images. Read them from the
+**Transcript** button on the result, with `/transcript`, or on the portal. Anyone in the server can read them, so
+don't treat a match channel as private. Matches played without their own channel have no transcript.
+
+Discord hides what people type from bots until you allow it: in the developer portal open your app, then **Bot**, turn
+on **Message Content Intent** and save. Until then transcripts show who wrote and when, plus the bot's own messages.
+
+</details>
+
+<details>
+<summary><b>Parties</b></summary>
+
+`/party invite` asks a friend to join you. When one of you joins a queue, everyone in the party does, and you're put
+on the same team whenever the parties fit. Captains get their own party, and picking one friend brings the others. If a
+captain's picks leave no room, a party can be split. In a 1v1 queue you join alone. A party holds up to 4 and ends
+6 hours after it last changed or queued.
+
+</details>
+
+<details>
+<summary><b>How ratings work</b></summary>
+
+Modelled on Rocket League. Psyonix hasn't published its formula, so this copies the
+behaviour, not the code.
+
+| Part | Basis |
+|---|---|
+| Separate MMR per queue | Same as Rocket League's playlists |
+| 22 ranks with four divisions, 10 placement matches | Same as Rocket League |
+| Rank thresholds, with their own set for 1v1 | Community trackers; not official |
+| New players start at 1000 (600 in 1v1) and move up to 30 a match, settling to 9 after about 40 | Skill plus uncertainty model; numbers are community figures or estimates |
+| Beating a better team pays more | Described by Epic; the exact curve is an estimate |
+| Team rating leans 25% towards the best player | Epic describes a weighted average for parties; 25% is an estimate |
+| New season keeps MMR, repeats placements, bigger swings at first | Soft reset; the size is an estimate |
+| Doing well in one queue can raise your start in another, never lower it | Described by Psyonix; simplified here |
+
+Most of these can be changed per queue on the Staff page. If a result was wrong, fix it
+from the match page and every later match that season is recalculated.
+
+</details>
+
+## Reference
+
+<details>
+<summary><b>Commands</b></summary>
 
 | Everyone | Staff |
 |---|---|
@@ -282,32 +449,36 @@ Staff means anyone with Manage Channels, or any role added with `/staffrole`. Yo
 Set `ping_role` and `ping_left` in `/settings` to ping a role when a queue is nearly full, at most every 15 minutes.
 Use `/adminping` to choose who is pinged about unsettled matches. Until then it's the server owner.
 
-## How ratings work
+</details>
 
-Modelled on Rocket League. Psyonix hasn't published its formula, so this copies the
-behaviour, not the code.
+<details>
+<summary><b>Reading your data from other programs</b></summary>
 
-| Part | Basis |
+`/apitoken` gives you a private token, once. Send it as `Authorization: Bearer YOUR_TOKEN`. Tokens can only read,
+work while you're staff in the server, and allow 60 requests a minute. Like the portal, the API is only on the bot's
+computer until it has a public address.
+
+| Address | What you get |
 |---|---|
-| Separate MMR per queue | Same as Rocket League's playlists |
-| 22 ranks with four divisions, 10 placement matches | Same as Rocket League |
-| Rank thresholds, with their own set for 1v1 | Community trackers; not official |
-| New players start at 1000 (600 in 1v1) and move up to 30 a match, settling to 9 after about 40 | Skill plus uncertainty model; numbers are community figures or estimates |
-| Beating a better team pays more | Described by Epic; the exact curve is an estimate |
-| Team rating leans 25% towards the best player | Epic describes a weighted average for parties; 25% is an estimate |
-| New season keeps MMR, repeats placements, bigger swings at first | Soft reset; the size is an estimate |
-| Doing well in one queue can raise your start in another, never lower it | Described by Psyonix; simplified here |
+| `/api/state` | Queues with who's in them, running matches, latest results |
+| `/api/queues/1/leaderboard?season=1` | Leaderboard, with the past 24 hours |
+| `/api/players` and `/api/players/ID` | Everyone, or one player's stats and MMR history |
+| `/api/compare/ID/ID` | Two players' stats and record together |
+| `/api/matches?queue=1&player=ID&since=TIME&until=TIME&page=0` | Match history. Times are Unix seconds |
+| `/api/matches/12` and `/api/matches/12/transcript` | One match, and its transcript |
 
-Most of these can be changed per queue on the Staff page. If a result was wrong, fix it
-from the match page and every later match that season is recalculated.
+`/webhook` sends a queue's events to an https address as they happen: `JOIN_QUEUE`, `LEAVE_QUEUE`, `MATCH_STARTED`,
+`TEAMS_CREATED`, `SUBSTITUTION`, `MATCH_COMPLETED`, `MATCH_CANCELLED` and `RESULT_CHANGED`. Each has the secret you were
+given in its `Authorization` header. Events are sent once and not retried.
 
-## Tests
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
 
 ```powershell
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest
 ```
 
-## Reading replays
-
-Replays are read by [rrrocket](https://github.com/nickbabcock/rrrocket). The server's image installs it by itself. To read them on your own computer, put `rrrocket.exe` in `tools/`, or its path in `RRROCKET`. Without it, everything else still works.
+</details>

@@ -3,6 +3,12 @@
 What changed in this code. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org). News for players is in `inhouse/sixmans.md` and `inhouse/copilot.md`.
 
+## [Unreleased]
+
+### Added
+
+- README: pictures of every main feature, in sections that open with a click. The setup guide is folded the same way.
+
 ## [1.2.1] - 2027-01-01
 
 ### Fixed
