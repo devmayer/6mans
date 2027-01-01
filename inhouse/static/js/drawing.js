@@ -25,7 +25,7 @@ function draw(el, html) {
   if (move && fresh && !first) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
   if (key) [...el.querySelectorAll("[data-act]")].find(b => b.dataset.act === key[0] && b.dataset.arg === key[1])?.focus();
 }
-const FOOT = [["/guide", "Docs"], ["/docs/faq", "FAQ"], ["/docs/commands", "Commands"], ["/features", "Features"], ["https://github.com/devmayer/replay-copilot/blob/main/CHANGELOG.md", "Changelog"], ["/docs/privacy", "Privacy"]];
+const FOOT = [["/guide", "Docs"], ["/docs/faq", "FAQ"], ["/docs/commands", "Commands"], ["/features", "Features"], ["https://github.com/devmayer/replay-copilot/blob/main/CHANGELOG.md", "Changelog"], ["/docs/privacy", "Privacy"], ["/support", "Contact support"]];
 const hushed = () => { try { return JSON.parse(localStorage.getItem("hushed")) || []; } catch { return []; } };
 /* The bar on the right of a wide window: the best players of the first queue, asked for at most once a minute. */
 const wide = matchMedia("(min-width: 1440px)"); let best = { at: 0 };
@@ -96,6 +96,7 @@ async function render(moved) {
     if (name === "features") { page.facts ??= await api("/api/matches/graph").catch(() => ({ matches: [] })); html = featuresPage(page.facts); }
     else if (name === "guide" || name === "changelog") html = writtenPage(await api(`/api/pages/${name}`), name);
     else if (name === "docs") html = writtenPage(await api(`/api/pages/${encodeURIComponent(arg || "guide")}`), arg || "guide");
+    else if (name === "support") html = supportPage();
     else if (name === "calculator") { const qs = S.queues || S.boards, f = page.calc || (page.calc = { queue: qs[0] && qs[0].id, blue: "1000, 1000, 1000", orange: "1000, 1000, 1000" }); html = calculatorPage(qs, f, f.queue ? await api(`/api/queues/${f.queue}/calculate?${new URLSearchParams({ blue: f.blue, orange: f.orange })}`) : null); }
     else if (!name && choosing()) html = choosePage();
     else if (S.locked && (!name || name === "leaderboard")) {
@@ -121,6 +122,7 @@ async function render(moved) {
     if (turn !== turnNo) return;
     draw(view, html);
     if (name === "features") showtime(view);
+    if (name === "support") askPerson();
   } catch (e) { if (turn === turnNo) draw(view, h`<h1>Couldn't open that</h1><p class="muted">${e.message}</p><p><a href="/">Back to queues</a></p>`); }
   if (moved) {
     scrollTo(0, 0); view.focus({ preventScroll: true });
@@ -141,11 +143,11 @@ async function refresh(moved) {
   // Don't wipe a form someone is filling in; those pages reload after each save.
   if ($("#ask").open) return listen();
   const typing = $("#view").contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox]),select,textarea");
-  const still = /^\/(admin|log|guide|changelog|docs(\/.*)?)$/.test(place());  // docs have nothing live, and a redraw would close the FAQ
+  const still = /^\/(admin|log|guide|changelog|support|docs(\/.*)?)$/.test(place());  // docs have nothing live, and a redraw would close the FAQ
   if (moved || !(still || typing)) await render(moved);
   listen();
 }
-function go(path) { history.pushState({}, "", here(path)); arrived(); }
+function go(path) { if (path === "/support") cameFrom = place(); history.pushState({}, "", here(path)); arrived(); }
 let newest = "", touched = false, active = 0;   // the version the server has now, whether anything on this page was filled in, and when someone last did something
 let shown = base(), loaded = "";   // loaded is the version of the website this tab is running
 /* The address changed. Another server means starting over with its data. */

@@ -5,10 +5,10 @@ import { replayCard } from './sends.js';
 import { pickerCard } from './picker.js';
 import { welcome } from './welcome.js';
 import { listen } from './qnote.js';
-import { icon, mark } from './icons.js';
+import { icon, mark, adorn } from './icons.js';
 
 let state = '', restart = false;
-mark({ '#logs': 'log', '#opts': 'sliders', '#home': 'out', '#setup-again': 'wand', '#quit': 'power' });
+mark({ '#logs': 'log', '#opts': 'sliders', '#home': 'out', '#setup-again': 'wand', '#quit': 'power', '#help': 'help' }); adorn();
 /** The app has its own window. A browser tab only opens that window, or answers "Connect" from 6mans.com. */
 const own = location.search === '?window', linking = location.hash.startsWith('#connect=');
 if (own) { liveScreen($('#app'), { games: [], me: null, voice: true }); mark({ '#again': 'play', '#stopdemo': 'stop', '#l-open': 'sliders', '#big': 'full' }); }
@@ -24,6 +24,7 @@ async function look() {
     const s = await (await get(own ? '/api/status?window' : '/api/status')).json(), a = s.api, bad = s.setup !== 'on'; if (s.on) restart = false;
     const again = restart && a.state !== 'error', now = `${s.on}${s.setup}${again}${a.state}${a.fix}`;
     $('#light').textContent = `Stats API: ${again ? 'Restart Rocket League' : a.say}`; $('#light').className = `light ${a.state === 'ok' ? 'ok' : a.state === 'error' ? 'err' : a.state === 'off' || again ? 'warn' : ''}`;
+    $('#help').href = `https://6mans.com/support?app=${s.version}`;
     $('#logs span').textContent = s.errors ? `Log (${s.errors})` : 'Log';
     if (now !== state) { state = now; $('#setup').innerHTML = s.on || !bad && !restart && a.state !== 'error' ? '' : a.state === 'error' ? `<div class="card setup bad"><h3>The Stats API isn't working</h3><p>${esc(a.fix)}</p></div>` : s.setup === 'missing' ? `<div class="card setup"><h3>Rocket League hasn't run on this PC yet</h3><p>Start it once, then come back here.</p></div>`
       : restart ? `<div class="card setup"><h3>Now restart Rocket League</h3><p>The game reads this setting when it starts. If it's open, close it and open it again.</p></div>`
@@ -32,7 +33,7 @@ async function look() {
   } catch { $('#light').textContent = 'The app was closed'; $('#light').className = 'light warn'; }
 }
 // During a match the live screen gets the whole window. The cards above it come back when the match ends.
-new MutationObserver(() => document.body.classList.toggle('fit', !!$('.lv.playing #l-score'))).observe($('#app'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+new MutationObserver(() => { document.body.classList.toggle('fit', !!$('.lv.playing #l-score')); document.body.classList.toggle('wide', !!$('.lv:not(.idle) #l-score')); }).observe($('#app'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 if (own) { look(); setInterval(look, 2000); } else document.querySelector('header .light').hidden = $('#quit').hidden = $('#setup-again').hidden = true;
 /** The log: what was connected, sent or went wrong, and when. Keys and sign-ins are never in it. */
 const logs = $('#log');
@@ -42,7 +43,7 @@ async function showLog() {
     <div class="row"><button data-folder>${icon('folder')}Open the app's folder</button>${d.lines.length ? '<button data-copy>Copy it</button><button data-clear>Clear it</button>' : ''}<span class="muted" role="status"></span></div><p class="muted">Replay Copilot ${esc(d.version)}. Settings, logs and recorded matches are all in that folder. Your keys and sign-ins are never written in the log.</p></div>`;
   const say = t => { logs.querySelector('[role=status]').textContent = t; }, on = (k, f) => { const b = logs.querySelector(k); if (b) b.onclick = () => Promise.resolve(f()).catch(e => say(e.message)); };
   on('[data-x]', () => shut(logs)); on('[data-folder]', () => send('folder', {})); on('[data-clear]', async () => { await send('log/clear', {}); await showLog(); });
-  on('[data-copy]', async () => { await navigator.clipboard.writeText(d.lines.map(x => x.join(' | ')).join('\n')); say('Copied.'); });
+  on('[data-copy]', async () => { await navigator.clipboard.writeText(d.lines.map(x => x.join(' | ')).join('\n')); say('Copied. Press Help to send it to mayor.'); });
 }
 if (own) $('#logs').onclick = () => { if (logs.hidden) showLog().then(() => logs.querySelector('[data-x]').focus()).catch(() => {}); else shut(logs); }; else $('#logs').hidden = true;
 /** Notifications, what closing the window does, and whether Windows starts the app. The last two are off until they're ticked. */

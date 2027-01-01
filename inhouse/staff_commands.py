@@ -39,7 +39,7 @@ class Ask(discord.ui.View):
         self.stop()
         self.embed.color, self.embed.description = color, (self.embed.description or "")[:3500] + f"\n\n**{text}**"
 
-    @discord.ui.button(label="Confirm", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="Confirm", emoji="✅", style=discord.ButtonStyle.success)
     async def confirm(self, interaction, _):
         if not self.bot.is_staff(interaction.user):
             return await interaction.response.send_message("Only staff can do that.", ephemeral=True)
@@ -51,7 +51,7 @@ class Ask(discord.ui.View):
             await self.close(text, RED)
         await interaction.response.edit_message(embed=self.embed, view=None)
 
-    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Cancel", emoji="✖️", style=discord.ButtonStyle.secondary)
     async def cancel(self, interaction, _):
         await self.close("Cancelled. Nothing changed.")
         await interaction.response.edit_message(embed=self.embed, view=None)
@@ -620,7 +620,7 @@ def add_staff_commands(tree, bot, e, named, esc, queue_names, pick_queue, durati
         bot.remember(interaction.user)
         view = discord.ui.View(timeout=None)
         for role in found:
-            view.add_item(discord.ui.Button(label=pings_for(bot, role)[:80], custom_id=f"iq:toggle:{role.id}", style=discord.ButtonStyle.primary))
+            view.add_item(discord.ui.Button(label=pings_for(bot, role)[:80], emoji="🔔", custom_id=f"iq:toggle:{role.id}", style=discord.ButtonStyle.primary))
         await interaction.channel.send(view=view, embed=discord.Embed(title=f"{icon('bell')} Queue pings", color=RED, description=(
             "Click a button to be pinged when that queue needs players. Click it again to stop.")))
         e.set_meta("pingroles", sorted({*e.get_meta("pingroles", []), *(r.id for r in found)}))

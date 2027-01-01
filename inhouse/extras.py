@@ -144,8 +144,8 @@ class Extras:
                 f"Press **Keep My Spot** to stay in. If you don't answer, you'll be taken out <t:{ends}:R>.")
         for member in await self._lookup([{"id": u} for u in q["check"]["waiting"]]):
             view = discord.ui.View(timeout=None)
-            view.add_item(discord.ui.Button(label="Keep My Spot", custom_id=f"iq:stay:{qid}:yes:{self.guild_id}", style=discord.ButtonStyle.success))
-            view.add_item(discord.ui.Button(label="Leave Queue", custom_id=f"iq:stay:{qid}:no:{self.guild_id}", style=discord.ButtonStyle.danger))
+            view.add_item(discord.ui.Button(label="Keep My Spot", emoji="✋", custom_id=f"iq:stay:{qid}:yes:{self.guild_id}", style=discord.ButtonStyle.success))
+            view.add_item(discord.ui.Button(label="Leave Queue", emoji="🚪", custom_id=f"iq:stay:{qid}:no:{self.guild_id}", style=discord.ButtonStyle.danger))
             try:
                 await member.send(text, view=view)
             except discord.HTTPException as error:

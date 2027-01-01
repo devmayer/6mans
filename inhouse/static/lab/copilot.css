@@ -10,6 +10,8 @@
 .copilot main :is(h2, h3) { display: flex; align-items: center; } .copilot main :is(h2, h3) svg.icn, .sidebox h2 svg.icn { color: var(--go); margin-right: 10px; width: 22px; height: 22px; } .copilot main h3 > img { margin-right: 10px; }
 .copilot main > :is(#replays, #picker, #missed) .card { border-radius: 14px; } .copilot #setup .card { border-radius: 14px; margin: 0; }
 body.fit #missed { display: none; }
+/* A match, live or played back, uses the whole window. */
+.copilot:is(.fit, .wide) > main { max-width: none; padding-inline: clamp(12px, 1.2vw, 28px); } .copilot.wide:not(.fit) > header { padding-inline: clamp(12px, 1.2vw, 28px); } .copilot.wide:not(.fit) > main { padding-top: 16px; } .copilot.wide:not(.fit) > main > :not(#app, :empty) { max-width: 1120px; margin-inline: auto; }
 /* Nothing being played: one inviting box instead of a big empty screen. */
 .copilot .lv.idle { display: block; height: auto; position: relative; font-size: 16px; }
 .copilot .lv.idle .lv-bar { justify-content: center; position: absolute; z-index: 1; inset: auto 0 30px; gap: 10px; } .copilot .lv.idle :is(.lv-bar h1, #big, #l-say:empty) { display: none; }

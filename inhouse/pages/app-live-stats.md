@@ -13,7 +13,7 @@ The app shows your match as you play it. It gets the numbers from Rocket League'
 
 ## Make it yours
 
-- **Edit layout** moves, resizes and hides the boxes.
+- **Edit layout** moves, resizes and hides the boxes. In the next version you can pick up to 7 columns, or **Everything** to see every box at once. The boxes fill the whole window and line up by themselves.
 - **Full screen** is handy on a second monitor.
 - **Play back my last match** runs your last recorded match through the same page, so you can try it without playing.
 

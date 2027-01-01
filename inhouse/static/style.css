@@ -64,6 +64,7 @@ tr.me td{background:var(--raise)}
 form,.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:14px}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:end}.fields>:has(>input[type=checkbox]){align-self:center}
 label{display:grid;gap:5px;font-size:.95rem;color:#d3d6e2;align-content:start}label.check{display:flex;align-items:center;gap:9px}
+.support{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;max-width:860px;padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:10px}.support .whole-row{grid-column:1/-1}.support .from{display:flex;align-items:center;gap:10px;margin:0;align-self:end;min-height:42px}.support textarea{resize:vertical}.support:not(:has(option[value=app]:checked)) .app-only{display:none}.support ul{margin:8px 0 0;overflow-wrap:anywhere}.support.sent{display:block}.support.sent b{font-size:1.15rem}@media(max-width:640px){.support{grid-template-columns:minmax(0,1fr);padding:16px}}
 input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid #6b6b6b;border-radius:4px;padding:8px 10px;width:100%;min-width:0}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--go);flex:none}input[type=color]{padding:2px}
 /* Browsers size dropdowns, dates and text boxes differently. Everything in a row lines up at this height. */
@@ -453,4 +454,6 @@ header nav[aria-label] > a:is(:hover, .on, [aria-current]) { color: var(--ink); 
 @media (prefers-reduced-motion: no-preference) { .labs:hover { translate: 0 -2px; } .labs:hover img { rotate: -14deg; } }
 #lab:empty { display: none; }
 @media (max-width: 640px) { header nav[aria-label] { flex-wrap: nowrap; justify-content: space-between; gap: 0; } header nav[aria-label] > a { padding: 8px clamp(4px, 1.4vw, 12px); font-size: .9375rem; } }
+.icn { pointer-events: none; } :is(button, .btn) > svg.icn { display: inline-block; flex: none; width: 1.1em; height: 1.1em; margin: 0 .45em 0 0; vertical-align: -.18em; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) { :is(button, .btn) > svg.icn { transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); } :is(button, .btn):is(:hover, :focus-visible):not(:disabled) > svg.icn { transform: scale(1.18) rotate(-5deg); } }
 /* == end of shared == */

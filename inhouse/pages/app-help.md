@@ -39,3 +39,6 @@ Don't turn your protection off. You can [upload replays on the website](/lab#/li
 
 ? How do I remove it?
 Disconnect it on the [Live match](/lab#/live) page, untick **Start with Windows** in the app's Options if you turned it on, press **Quit**, then delete the file and its folder.
+
+? It's still broken. Who can help?
+Fill in the [support form](/support). mayor gets it on Discord and reaches out within 24 hours. In the app, **Help** opens the same form with your version filled in. Press **Log**, then **Copy it**, and paste that in too.

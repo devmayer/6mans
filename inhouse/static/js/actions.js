@@ -58,6 +58,7 @@ document.addEventListener("submit", async e => {
   if (f.dataset.form === "calc") { const old = page.calc; page.calc = d; try { await api(`/api/queues/${d.queue}/calculate?${new URLSearchParams({ blue: d.blue, orange: d.orange })}`); } catch (err) { page.calc = old; return toast(err.message); } return render(); }
   if (f.dataset.form === "log") { page.log = { ...page.log, find: d.find.trim(), before: 0 }; return render(); }
   try {
+    if (f.dataset.form === "support") return await sendSupport(f, d);
     if (f.dataset.form === "queue") {
       const config = { team_mode: d.team_mode, mmr_mode: d.mmr_mode, map_mode: d.map_mode, report_mode: d.report_mode, results_channel_id: d.results_channel_id, lobby_channel_id: d.lobby_channel_id, return_channel_id: d.return_channel_id, best_of: +d.best_of, maps: d.maps.split("\n"), mmr_static: "mmr_static" in d, scoreboards: "scoreboards" in d, replays: "replays" in d, streaks: "streaks" in d, scoreboard_hint: d.scoreboard_hint, required_roles: new FormData(f).getAll("required_roles"), allow_tie: "allow_tie" in d, temp_channels: "temp_channels" in d };
       for (const [k] of NUMBERS) config[k] = +d[k];
@@ -141,4 +142,4 @@ $("#found").addEventListener("cancel", e => e.preventDefault());
 addEventListener("popstate", arrived);
 setInterval(() => { document.querySelectorAll("[data-until]").forEach(el => el.textContent = left(+el.dataset.until)); document.querySelectorAll("[data-since]").forEach(el => el.textContent = since(+el.dataset.since)); if (S) title(); }, 500);
 refresh(true).then(settle).catch(lost);
-
+adorn();

@@ -23,11 +23,11 @@ from weakref import WeakKeyDictionary
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import ClientDisconnect
 
-from . import assets, card, replay
+from . import assets, card, replay, support
 from .engine import TEAMS, TIE, QueueError
 from .here import Current, Unsure
 from .lab import MOST_A_DAY
@@ -202,11 +202,11 @@ class PickServer:
             ASKED.reset(before)
 
 
-def create_app(main_engine, main_bridge, settings, demo=None, servers=None, box=None, lab=None) -> FastAPI:
+def create_app(main_engine, main_bridge, settings, demo=None, servers=None, box=None, lab=None, desk=None) -> FastAPI:
     """A bridge answers questions about Discord: member(id), channels(), voice_channels(), roles().
 
     servers finds the other servers: find(id) and a dict called servers.
-    box is the log on disk.
+    box is the log on disk. desk sends the contact form to the owner.
     """
     app = FastAPI(title=settings.app_name, docs_url=None, redoc_url=None, openapi_url=None)
     engine, bridge = Current(lambda: ASKED.get()[0]), Current(lambda: ASKED.get()[1])
@@ -269,8 +269,9 @@ def create_app(main_engine, main_bridge, settings, demo=None, servers=None, box=
             log.warning("Website: %s answered %s", path, response.status_code)
         if took > 3 and path != "/api/lab/app/waiting":  # the app holds this one open on purpose
             log.warning("Website: %s took %.1f seconds", path, took)
+        person = f"script-src 'self' {support.CLOUDFLARE}; frame-src {support.CLOUDFLARE}; " if support.captcha() else ""
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' https://cdn.discordapp.com data: http://127.0.0.1:8713; "  # the coach app's icon, to see if it's running
+            f"default-src 'self'; {person}img-src 'self' https://cdn.discordapp.com data: http://127.0.0.1:8713; "  # the coach app's icon, to see if it's running
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
@@ -405,7 +406,8 @@ def create_app(main_engine, main_bridge, settings, demo=None, servers=None, box=
     async def state(request: Request):
         user = await current(request)
         out = {"app": settings.app_name, "demo": bool(demo), "now": time.time(), "me": None, "locked": False,
-               "server": about(), "version": assets.version(), "signed_in": bool(request.session.get("uid"))}
+               "server": about(), "version": assets.version(), "signed_in": bool(request.session.get("uid")),
+               "captcha": "" if request.session.get("uid") else support.captcha()}
         if about()["home"]:
             out["news"] = engine.get_meta("news", NEWS)
         if demo:
@@ -1385,6 +1387,31 @@ def create_app(main_engine, main_bridge, settings, demo=None, servers=None, box=
         return {"text": text[name], "menu": [
             {"name": group, "pages": [{"id": n, "title": text[n].split("\n", 1)[0].lstrip("# ").strip()} for n in names]}
             for group, names in DOCS]}
+
+    @app.post("/api/support")
+    async def ask_support(request: Request):
+        """The contact form. Open to people who can't sign in too, since that may be what's wrong."""
+        data = bytearray()
+        async for part in request.stream():
+            data += part
+            if len(data) > support.BIGGEST:
+                raise HTTPException(413, "That's too much at once. Leave out a picture.")
+        try:
+            body = support.SupportIn.model_validate_json(bytes(data))
+        except ValidationError as e:
+            short = any(x["loc"] == ("what",) and x["type"] == "value_error" for x in e.errors())
+            raise HTTPException(422, "Say a bit more about what went wrong." if short else "Something in the form is too long or missing.") from None
+        if demo:
+            support.opened(body.pictures)
+            return {"number": 1}
+        if not desk:
+            raise HTTPException(503, "The contact form isn't set up here.")
+        user = await current(request)
+        uid = request.session.get("uid") or ""
+        if not uid and support.captcha() and not await support.is_person(body.human):
+            raise QueueError("Tick the box that says you're a person, then send it again.")
+        address = request.headers.get("fly-client-ip") or (request.client.host if request.client else "")
+        return {"number": await desk.take(body, uid, user["name"] if user else "", address)}
 
     @app.get("/healthz")
     async def health():

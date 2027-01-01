@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 STATIC = Path(__file__).parent / "static"
-SCRIPTS = ("core", "pieces", "queues", "pcards", "leaderboard", "player", "transcripts", "matches", "log", "staff", "features", "motion", "drawing", "actions",
+SCRIPTS = ("core", "pieces", "queues", "pcards", "leaderboard", "player", "transcripts", "matches", "log", "staff", "features", "support", "icons", "motion", "drawing", "actions",
            "background")
 KINDS = {"app.js": "text/javascript", "style.css": "text/css", "favicon.png": "image/png",
          "apple-touch-icon.png": "image/png", "favicon.ico": "image/x-icon", "lab.svg": "image/svg+xml"}

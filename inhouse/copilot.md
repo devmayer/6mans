@@ -1,5 +1,15 @@
 # What the bot posts in copilot-log. Newest first. Each heading is posted once, so add a new heading for each update.
 
+## Replay Copilot: a new look at the live match
+
+- The clip on the [Live match](/lab#/live) page shows the new layout: every card at once, across the whole screen. It's a real match with the names changed.
+
+## Replay Copilot: contact support, and icons on every button
+
+- **Contact support** is at the bottom of every page. It goes straight to mayor on Discord, and you'll hear back within 24 hours.
+- Buttons have icons now, including the ones in the 3D viewer.
+- Coming in the next version of the app: the live match fills your whole screen, with up to 7 columns. Cards line up, and nothing gets cut off. A **Help** button opens the support form.
+
 ## Replay Copilot: your ranked ranks next to your 6mans ones
 
 - **My games and My stats**: a Ranked row under the 6mans ranks, for 1v1, 2v2 and 3v3. Each card shows your rank, wins and losses, a small graph and your newest results.

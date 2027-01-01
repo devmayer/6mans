@@ -1,5 +1,11 @@
 # What the bot posts in 6mans-log. Newest first. Each heading is posted once, so add a new heading for each update. Only 6mans itself: nothing about Replay Copilot, its app or its help pages goes here.
 
+## Need help? Contact mayor from the website
+
+- **Contact support** is at the bottom of every page on 6mans.com. Say what went wrong, add screenshots if you have them, and the bot sends it straight to mayor on Discord. You'll hear back within 24 hours.
+- It works even if you can't sign in.
+- Buttons on the site and under the bot's messages have icons now, so they're quicker to find.
+
 ## Staff log: no more "Unknown" for setup changes
 
 - Changes Claude made with a script while setting up the site, like importing the old matches on December 25, now say "Claude". They used to say "Unknown".

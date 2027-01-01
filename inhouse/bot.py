@@ -345,8 +345,8 @@ class Server(Members, Screenshots, Extras, Backups):
             "`/help` lists everything."]))
         view = discord.ui.View(timeout=None)
         if self.link():
-            view.add_item(url_button("Your server's page", self.link()))
-            view.add_item(url_button("Setup guide", self.settings.public_url + "/docs/setup"))
+            view.add_item(url_button("Your server's page", self.link(), emoji="🌐"))
+            view.add_item(url_button("Setup guide", self.settings.public_url + "/docs/setup", emoji="📖"))
         await channel.send(embed=embed, view=view)
 
     def _spawn(self, coro):
@@ -484,8 +484,8 @@ class Server(Members, Screenshots, Extras, Backups):
                               + (f"\n\n{self._timer_line(q)}" if players_waiting else ""))
         embed.set_thumbnail(url=badge(self.link, q["size"] // 2))
         view = discord.ui.View(timeout=None)
-        view.add_item(button("Join Queue", f"iq:join:{qid}", discord.ButtonStyle.success, disabled=locked, row=0))
-        view.add_item(button("Leave Queue", f"iq:leave:{qid}", discord.ButtonStyle.danger, row=0))
+        view.add_item(button("Join Queue", f"iq:join:{qid}", discord.ButtonStyle.success, disabled=locked, emoji="🎮", row=0))
+        view.add_item(button("Leave Queue", f"iq:leave:{qid}", discord.ButtonStyle.danger, emoji="🚪", row=0))
         if q["check"] and q["check"]["waiting"]:
             view.add_item(button("Keep My Spot", f"iq:stay:{qid}", discord.ButtonStyle.primary, emoji="✋", row=1))
         if q["config"]["ping_role_id"]:
@@ -555,7 +555,7 @@ class Server(Members, Screenshots, Extras, Backups):
         self.pinged[q["id"]] = time.monotonic()
         role, left = q["config"]["ping_role_id"], q["size"] - len(q["players"])
         view = discord.ui.View(timeout=None)
-        view.add_item(button("Join Queue", f"iq:join:{q['id']}", discord.ButtonStyle.success))
+        view.add_item(button("Join Queue", f"iq:join:{q['id']}", discord.ButtonStyle.success, emoji="🎮"))
         return {"view": view, "content": f"{f'<@&{role}> ' if role else ''}**{esc(q['name'])}** needs **{left} more** "
                            f"({len(q['players'])}/{q['size']}). {bar(len(q['players']), q['size'])}"
                            + self._where(q["config"], q["channel_id"]),
@@ -763,7 +763,7 @@ class Server(Members, Screenshots, Extras, Backups):
         cfg = json.loads(queue["config"])
         role, was = cfg["ping_role_id"], self._channel(info.get("call_in")) or home
         view = discord.ui.View(timeout=None)
-        view.add_item(button("Join Queue", f"iq:join:{m['queue_id']}", discord.ButtonStyle.success))
+        view.add_item(button("Join Queue", f"iq:join:{m['queue_id']}", discord.ButtonStyle.success, emoji="🎮"))
         people = "1 more player" if m["open"] == 1 else f"{m['open']} more players"
         channel, message = await self._send_ping(
             cfg, home, content=f"{f'<@&{role}> ' if role else ''}**{esc(m['queue'])}** match #{m['id']} needs {people} after a dodge.\n"
@@ -1015,8 +1015,8 @@ class Server(Members, Screenshots, Extras, Backups):
         count = lambda kind, choice: len(m["votes"][kind].get(choice, []))
         last = {"teamvote": 2, "mapvote": 4}.get(m["phase"], 1)  # the row under the votes, so nobody cancels by accident
         if m["phase"] == "ready":
-            view.add_item(button("Ready", f"iq:ready:{mid}", style.success))
-            view.add_item(button("Decline", f"iq:decline:{mid}", style.danger))
+            view.add_item(button("Ready", f"iq:ready:{mid}", style.success, emoji="✅"))
+            view.add_item(button("Decline", f"iq:decline:{mid}", style.danger, emoji="✖️"))
         elif m["phase"] == "teamvote":
             for row, kind in enumerate(m["deciding"]):  # one row of buttons per question
                 for key, label in VOTES[kind].items():
@@ -1024,7 +1024,7 @@ class Server(Members, Screenshots, Extras, Backups):
                                          VOTE_LOOKS[key][0], emoji=VOTE_LOOKS[key][1], row=row))
         elif m["phase"] == "mapvote":
             for i, name in enumerate(m["maps"]):
-                view.add_item(button(f"{name} ({count('map', name)})", f"iq:vote:{mid}:map:{i}", style.primary))
+                view.add_item(button(f"{name} ({count('map', name)})", f"iq:vote:{mid}:map:{i}", style.primary, emoji="🗺️"))
         elif m["phase"] == "draft":
             free = [p for p in m["players"] if p["team"] is None]
             captain = next(p["name"] for p in m["players"] if p["id"] == m["turn"])
@@ -1227,7 +1227,7 @@ class Server(Members, Screenshots, Extras, Backups):
                  "file": discord.File(io.BytesIO(text.encode("utf-8-sig")), f"match-{mid}.txt")}
         if self.link():
             reply["view"] = discord.ui.View(timeout=None)
-            reply["view"].add_item(url_button("Open in the portal", self.link(f"/transcript/{mid}")))
+            reply["view"].add_item(url_button("Open in the portal", self.link(f"/transcript/{mid}"), emoji="📜"))
         return reply
 
     # ---------- rank roles ----------
@@ -1890,7 +1890,7 @@ def add_commands(tree):
         bot.remember(player)
         e.invite(interaction.user.id, player.id)
         view = discord.ui.View(timeout=None)
-        view.add_item(button("Join party", f"iq:accept:{interaction.user.id}", discord.ButtonStyle.primary))
+        view.add_item(button("Join party", f"iq:accept:{interaction.user.id}", discord.ButtonStyle.primary, emoji="🤝"))
         await interaction.response.send_message(
             f"{player.mention}, {esc(interaction.user.display_name)} invited you to their party. "
             "The invite lasts 10 minutes.", view=view,

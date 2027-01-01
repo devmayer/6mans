@@ -1,3 +1,4 @@
+import { adorn } from './icons.js';
 import { $, esc, place, SITE, example, clock, STATS, WINS, HELP, pips, fmt, get, post, send, lineChart, won, when, per5, has, average } from './util.js';
 import { sessionPage, playerPage, sessions } from './insights.js';
 import { pressure } from './pressure.js';
@@ -233,3 +234,4 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { const m = e.key === "Escape" && document.querySelector(".menu.open"); if (m) { m.classList.remove("open"); m.firstElementChild.setAttribute("aria-expanded", false); m.firstElementChild.focus(); } });
 document.addEventListener("focusin", e => document.querySelectorAll(".menu.open").forEach(m => { if (!m.contains(e.target)) { m.classList.remove("open"); m.firstElementChild.setAttribute("aria-expanded", false); } }));
 if (!SITE) { import('./epic.js').then(m => m.epicWarning()); import('./notes.js').then(m => m.noteAlert()); }
+adorn(); // an icon on every button that has one

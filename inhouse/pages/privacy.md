@@ -24,6 +24,7 @@ What the bot and this website keep about you, who can see it, and what they don'
 | That you joined the Replay Copilot beta, and when | To show it to you. It's removed when you leave |
 | Games you type in yourself in Replay Copilot, up to your last 200 | To show you your own averages. You can remove them there |
 | Stats from replays and scoreboards | To show them on report cards and player pages |
+| A support message, until it has been sent to the site's owner on Discord, which is usually straight away | So a restart can't lose it. The form lists what goes with it. The Discord message itself stays in the owner's messages |
 | Your server nickname, if MMR is shown in names | To put it back later |
 
 Match channel copies hold up to 500 messages. Pictures are kept only in the bot's home server. Replay files are read and then deleted, within a day at most.
@@ -35,6 +36,10 @@ The bot sees who is in a voice channel so it can move players. It doesn't listen
 Discord tells the website who you are and which servers you're in. It doesn't share your email, password or messages.
 
 The website sets one cookie to keep you signed in. It lasts up to 14 days and holds your Discord ID. Signing out clears it.
+
+## If you write to support without signing in
+
+The form may show a box from Cloudflare that checks you're a person, to keep spam out. Cloudflare then sees your address and browser, as it would on any site that uses it. Signed-in people never get it, and it isn't loaded anywhere else.
 
 ## If you use ballchasing in the app
 
