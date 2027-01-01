@@ -3,6 +3,12 @@
 What changed in this code. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org). News for players is in `inhouse/sixmans.md` and `inhouse/copilot.md`.
 
+## [1.2.1] - 2027-01-01
+
+### Fixed
+
+- 3D viewer: the ring around a touch no longer fills the picture when the camera is close.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

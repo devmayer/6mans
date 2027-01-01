@@ -56,12 +56,14 @@ export function createViewer(box, r, fr, f, me) {
 
   const lights = addLights(scene, renderer, f, cars, ball), boosting = cars.map(() => false); let boom = null;
 
-  const HITS = (r.hits || []).map(h => [h[1], r.players.find(p => p.id === h[0])?.team]), ringGeo = new THREE.RingGeometry(.86, 1, 56), ripples = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.visible = false; scene.add(m); return m; });
+  const HITS = (r.hits || []).map(h => [h[1], r.players.find(p => p.id === h[0])?.team]), ringGeo = new THREE.RingGeometry(.93, 1, 72), ripples = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.visible = false; scene.add(m); return m; });
   const thirds = new THREE.Group(); for (const z of [-f.y / 3, f.y / 3]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * f.x, 26), new THREE.MeshBasicMaterial({ color: TEAM[z < 0 ? 0 : 1], transparent: true, opacity: .75, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(0, 4, z); thirds.add(m); } scene.add(thirds);
   /** A ring where the ball was hit, in the hitter's color, that grows and fades. */
   function rings() {
     thirds.visible = q('lines').checked; if (dust) dust.visible = q('dust').checked; const now = q('rings').checked ? HITS.filter(h => h[0] <= time && time - h[0] < .9).slice(-5) : [];
-    ripples.forEach((m, n) => { const h = now[n]; m.visible = !!h && sample(h[0], 0, m.position); if (!m.visible) return; const u = (time - h[0]) / .9; m.quaternion.copy(cam.quaternion); m.scale.setScalar(110 + 330 * (1 - (1 - u) ** 2)); m.material.color.set(h[1] == null ? 0xffffff : TEAM[h[1]]); m.material.opacity = .85 * (1 - u) ** 1.5; });
+    ripples.forEach((m, n) => { const h = now[n]; m.visible = !!h && sample(h[0], 0, m.position); if (!m.visible) return; const u = (time - h[0]) / .9, away = cam.position.distanceTo(m.position), near = Math.min(1, away / 3200); m.quaternion.copy(cam.quaternion);
+      m.scale.setScalar(Math.min(110 + 330 * (1 - (1 - u) ** 2), away * .15)); // never more than a small part of the picture, however close the camera is
+      m.material.color.set(h[1] == null ? 0xffffff : TEAM[h[1]]); m.material.opacity = (.3 + .55 * near) * (1 - u) ** 1.5; });
   }
   const dust = scene.getObjectByName('dust');
 
