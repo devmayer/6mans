@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 // The 3D replay's menu: what opens in a window, what's marked on the timeline and what's drawn on the field.
 // Everything in here comes from the replay itself. Something a game has no data for isn't listed.
 import { esc, clock } from './util.js';
@@ -49,6 +50,7 @@ export function views(r, fr, f) {
 }
 
 const chip = (attr, name, on, n) => `<label class="chip"><input type="checkbox" ${attr}${on ? ' checked' : ''}><span>${esc(name)}</span><em></em>${n == null ? '' : `<b>${n}</b>`}</label>`;
+const ICONS = { meters: 'chart', camera: 'camera', score: 'trophy', play: 'clock', events: 'log', shots: 'target', pads: 'plus', kicks: 'swap', player: 'person', team: 'people' }, SHORT = { meters: 'Boost', score: 'Score', events: 'Events', shots: 'Shots', pads: 'Pickups', player: 'Player', team: 'Team' };
 const win = (key, title, body, wide) => `<section class="vwin${wide ? ' wide' : ''}" data-win="${key}" aria-label="${esc(title)}" hidden><div class="wh"><b>${esc(title)}</b><button data-hide="${key}">Hide</button></div><div class="wb">${body}</div></section>`;
 
 /** Puts the menu, the windows and the timeline's extras in the view. o: what the viewer shares, see viewer.js. */
@@ -64,29 +66,30 @@ export function buildMenu(box, o) {
   const kicks = (r.kicks || []).filter(k => k.rt != null).map((k, i) => `<button data-t="${k.rt}">${shape('kick', k.won)}<span>Kickoff ${i + 1}${k.from && k.from !== 'unknown' ? `, ${esc(k.from.replace(/_/g, ' '))}` : ''}<em>${k.won == null ? 'Nobody came out ahead' : `${k.won ? 'Orange' : 'Blue'} came out ahead`}</em></span><small>${clock(k.rt)}</small></button>`).join('');
   const padRows = cars.map(c => { const s = c.p.s || {}; return s.big_pads == null ? '' : `<tr><td><i class="dot t${c.p.team}"></i>${esc(c.p.name)}</td><td>${num(s.big_pads)}</td><td>${num(s.small_pads)}</td><td>${num(s.boost_stolen)}</td></tr>`; }).join('');
   const W = [
-    ['camera', 'Camera'], ['score', 'Scoreboard'], ...(inline ? [] : [['play', 'Playback']]), ['events', 'Event list'],
-    ...(shots.length ? [['shots', 'Shot chart']] : []), ...(padRows ? [['pads', 'Boost pickups']] : []), ...(kicks ? [['kicks', 'Kickoffs']] : []), ...(lines.length ? [['player', 'Player stats'], ['team', 'Team stats']] : []), ['size', 'Sizes'],
+    ...(inline ? [] : [['meters', 'Boost meters']]), ['camera', 'Camera'], ['score', 'Scoreboard'], ...(inline ? [] : [['play', 'Playback']]), ['events', 'Event list'],
+    ...(shots.length ? [['shots', 'Shot chart']] : []), ...(padRows ? [['pads', 'Boost pickups']] : []), ...(kicks ? [['kicks', 'Kickoffs']] : []), ...(lines.length ? [['player', 'Player stats'], ['team', 'Team stats']] : []),
   ];
-  const slider = (key, name, a, b, step, v, show) => `<label class="knob"><span>${name}</span><input type="range" data-c="${key}" min="${a}" max="${b}" step="${step}" value="${v}"><b data-c="${key}v">${show}</b></label>`, ui = kept.ui || 100;
+  const slider = (key, name, a, b, step, v, show) => `<label class="knob"><span>${name}</span><input type="range" data-c="${key}" min="${a}" max="${b}" step="${step}" value="${v}"><b data-c="${key}v">${show}</b></label>`, ui = kept.ui || 130;
   const SPEEDS = [.25, .5, 1, 1.5, 2, 4];
   box.insertAdjacentHTML('beforeend', `
     ${win('score', 'Scoreboard', `<table><thead><tr><th></th>${['G', 'A', 'SV', 'SH', 'Boost'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${byTeam.flat().map(c => `<tr data-row="${cars.indexOf(c)}"><td><i class="dot t${c.p.team}"></i>${esc(c.p.name)}</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table><p>Counted up to this moment in the replay.</p>`)}
+    ${inline ? '' : win('meters', 'Boost', `<div class="meters">${byTeam.flat().map(c => `<button class="t${c.p.team}" data-meter="${cars.indexOf(c)}" title="Follow ${esc(c.p.name)}"><span>${esc(c.p.name)}</span><b></b><i><u></u></i></button>`).join('')}</div>`)}
     ${win('play', 'Playback', `<div class="pick row"><button data-c="prev">Previous goal</button><button data-c="next">Next goal</button><button data-c="back">Back 5 s</button><button data-c="fwd">Forward 5 s</button></div><label class="knob two"><span>Speed</span><select data-c="speed" aria-label="Speed">${SPEEDS.map(s => `<option value="${s}"${s === 1 ? ' selected' : ''}>${s}x</option>`).join('')}</select></label><div class="chips">${chip('data-c="skip"', 'Skip stoppages', on('skip', 1))}${chip('data-c="sound"', 'Sounds')}</div><p class="time"></p>`)}
     ${win('events', 'Event list', `<div class="list" data-list></div>`)}
     ${shots.length ? win('shots', 'Shot chart', chart(), 1) : ''}
     ${padRows ? win('pads', 'Boost pickups', `<table><thead><tr><th></th><th>Big</th><th>Small</th><th>Stolen</th></tr></thead><tbody>${padRows}</tbody></table><p>Whole match. Stolen is boost taken on the other team's side.</p>`) : ''}
     ${kicks ? win('kicks', 'Kickoffs', `<div class="list">${kicks}</div>`) : ''}
     ${lines.length ? win('player', 'Player stats', `<select data-pick-player aria-label="Player">${cars.map((c, i) => `<option value="${esc(c.p.id)}"${i === Math.max(0, mine) ? ' selected' : ''}>${esc(c.p.name)}</option>`).join('')}</select><div class="pairs"></div>`) + win('team', 'Team stats', `<div class="tl2 head"><b>Blue</b><span></span><b>Orange</b></div>${team()}`) : ''}
-    ${win('size', 'Sizes', `${slider('uisize', 'Menus', 60, 200, 5, ui, `${ui}%`)}${slider('tsize', 'Name tags', 50, 300, 10, kept.tags || 100, `${kept.tags || 100}%`)}${slider('msize', 'Map', 90, 480, 2, 132, '')}${slider('len', 'Trails', 1, 10, 1, 2, '2 s')}<div class="pick row"><button type="button" data-c="home">Put everything back</button></div>`)}
     <div role="navigation" class="vmenu" id="vmenu" aria-label="3D replay menu" hidden>
       ${inline ? '' : '<h3>Actions</h3><div class="mlist" data-actions></div>'}
-      <h3>Menu size</h3><div class="msize"><input type="range" data-ui min="60" max="200" step="5" value="${ui}" aria-label="Menu size"><b>${ui}%</b></div>
-      <h3>Windows</h3><div class="mlist">${W.map(([k, t]) => `<button data-open="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
+      <h3>Sizes</h3><div class="sizes">${slider('uisize', 'Menus', 60, 200, 5, ui, `${ui}%`)}${slider('tsize', 'Name tags', 50, 300, 10, kept.tags || 100, `${kept.tags || 100}%`)}${slider('msize', 'Map', 90, 480, 2, 132, '')}${slider('len', 'Trails', 1, 10, 1, 2, '2 s')}<div class="pick row"><button type="button" data-c="home">Put everything back</button></div></div>
+      ${inline ? `<h3>Windows</h3><div class="mlist">${W.map(([k, t]) => `<button data-open="${k}" aria-pressed="false">${t}</button>`).join('')}</div>` : ''}
       ${inline ? '' : `<h3>Timeline markers</h3><div class="chips">${K.filter(m => !m.slip).map(m => chip(`data-mark="${m.key}"`, m.name, on(`m_${m.key}`, m.on), m.list.length)).join('')}</div>
       ${K.some(m => m.slip) ? `<h3>Mistakes on the timeline</h3><div class="chips">${K.filter(m => m.slip).map(m => chip(`data-mark="${m.key}"`, m.name, on(`m_${m.key}`), m.list.length)).join('')}</div>` : ''}
       <h3>Timeline views</h3><div class="chips">${V.map(v => chip(`data-view="${v.key}"`, v.name, on(`v_${v.key}`, v.on))).join('')}</div>`}
-      <h3>In the picture</h3><div class="chips">${[['names', 'Name tags', 1], ['boost', 'Boost in name tags', 1], ['plates', 'Players on top', kept.plates ?? 1], ...(fr.threat?.t.length ? [['chance', 'Threat meter', 1]] : []), ['map', 'Map', kept.map ?? 0], ['btrail', 'Ball trail', 1], ['path', 'Ball path ahead', 1], ['ctrail', 'Car trails'], ['rings', 'Touch rings', 1], ['lines', 'Field thirds'], ['pads', 'Boost pads', 1], ['dust', 'Floating specks', 1], ['fine', 'High quality', 1]].map(([k, t, d]) => chip(`data-c="${k}"`, t, on(k, d))).join('')}</div>
+      <h3>In the picture</h3><div class="chips">${[['names', 'Name tags', 1], ['boost', 'Boost in name tags', 1], ['plates', 'Players on top', kept.plates ?? 1], ...(fr.threat?.t.length ? [['chance', 'Threat meter', 1]] : []), ['map', 'Map', kept.map ?? 0], ['btrail', 'Ball trail', 1], ['path', 'Ball path ahead', 1], ['super', 'Supersonic trails', 1], ['ctrail', 'Car trails'], ['rings', 'Touch rings', 1], ['lines', 'Field thirds'], ['pads', 'Boost pads', 1], ['dust', 'Floating specks', 1], ['fine', 'High quality', 1]].map(([k, t, d]) => chip(`data-c="${k}"`, t, on(k, d))).join('')}</div>
     </div>
+    ${inline ? '' : `<div class="vtop" role="toolbar" aria-label="Windows">${W.map(([k, t]) => `<button data-open="${k}" aria-pressed="false" title="${t}">${icon(ICONS[k])}<span>${SHORT[k] || t}</span></button>`).join('')}</div>`}
     <button class="burger" data-c="menu" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="vmenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button>`);
 
   const pick = s => box.querySelector(s), menu = pick('.vmenu'), burger = pick('.burger'), lane = pick('.marks'), under = pick('.strips'), wins = { camera: pick('.campanel') };
@@ -97,27 +100,33 @@ export function buildMenu(box, o) {
     const all = K.filter(m => inline ? m.on : shown(m.key)).flatMap(m => m.list.map(e => [e, m])).sort((a, b) => a[0].t - b[0].t); pick('[data-list]').innerHTML = all.length ? all.map(([e, m]) => jump(e, m)).join('') : '<p>Turn on some timeline markers in the menu to list them here.</p>';
   };
   const strips = () => { if (under) under.innerHTML = V.filter(v => pick(`[data-view="${v.key}"]`).checked).map(v => `<div data-name="${v.name}">${v.svg()}</div>`).join(''); };
-  const open = (k, want) => { const w = wins[k], now = want ?? w.hidden; w.hidden = !now; pick(`[data-open="${k}"]`)?.setAttribute('aria-pressed', now); if (now) { if (k === 'player') who(); o.opened(k, w); } if (k === 'camera') box.dispatchEvent(new CustomEvent('campanel', { detail: now })); };
+  let top = 10; const front = w => { if (+w.style.zIndex !== top) w.style.zIndex = ++top; }; // whatever was opened or touched last is in front
+  for (const w of [menu, ...Object.values(wins)]) w.addEventListener('pointerdown', () => front(w), true);
+  const open = (k, want) => { const w = wins[k], now = want ?? w.hidden; w.hidden = !now; pick(`[data-open="${k}"]`)?.setAttribute('aria-pressed', now); if (now) { if (k === 'player') who(); front(w); o.opened(k, w); } if (k === 'camera') box.dispatchEvent(new CustomEvent('campanel', { detail: now })); };
   const who = () => { pick('.pairs').innerHTML = player(pick('[data-pick-player]').value); };
-  const flip = now => { menu.hidden = !now; burger.setAttribute('aria-expanded', now); box.classList.toggle('menuopen', now); if (now) (menu.querySelector('button') || menu).focus({ preventScroll: true }); };
+  const flip = now => { menu.hidden = !now; burger.setAttribute('aria-expanded', now); box.classList.toggle('menuopen', now); if (now) front(menu); if (now) (menu.querySelector('button') || menu).focus({ preventScroll: true }); };
   burger.onclick = () => flip(menu.hidden); if (pick('[data-pick-player]')) pick('[data-pick-player]').onchange = who;
   box.addEventListener('click', e => {
-    const b = e.target.closest('[data-open], [data-hide], [data-t]'); if (!b || b.closest('.reelcap')) return; e.stopPropagation();
-    if (b.dataset.open) open(b.dataset.open); else if (b.dataset.hide) { open(b.dataset.hide, false); } else if (b.dataset.t && !inline) { seek(Math.max(0, +b.dataset.t - (b.closest('.strips') ? 0 : 3)), !b.closest('.strips')); if (b.dataset.who && b.closest('.list')) camera(String(cars.findIndex(c => c.p.id === b.dataset.who))); }
+    const b = e.target.closest('[data-open], [data-hide], [data-t], [data-meter]'); if (!b || b.closest('.reelcap')) return; e.stopPropagation();
+    const keep = (k, v) => { (kept.wins ||= {})[k] = v ? 1 : 0; save(); };
+    if (b.dataset.meter) camera(b.dataset.meter); else if (b.dataset.open) { open(b.dataset.open); keep(b.dataset.open, !wins[b.dataset.open].hidden); } else if (b.dataset.hide) { open(b.dataset.hide, false); keep(b.dataset.hide, false); } else if (b.dataset.t && !inline) { seek(Math.max(0, +b.dataset.t - (b.closest('.strips') ? 0 : 3)), !b.closest('.strips')); if (b.dataset.who && b.closest('.list')) camera(String(cars.findIndex(c => c.p.id === b.dataset.who))); }
   });
   box.addEventListener('change', e => {
     const d = e.target.dataset, key = d.mark ? `m_${d.mark}` : d.view ? `v_${d.view}` : e.target.type === 'checkbox' && d.c && d.c !== 'sound' ? d.c : null; if (!key) return;
     (kept.on ||= {})[key] = e.target.checked ? 1 : 0; save(); if (d.mark) paint(); if (d.view) strips();
   });
-  const sizes = v => { kept.ui = v; for (const s of [pick('[data-ui]'), pick('[data-c=uisize]')]) if (+s.value !== v) s.value = v; pick('.msize b').textContent = pick('[data-c=uisizev]').textContent = `${v}%`; };
-  for (const s of [pick('[data-ui]'), pick('[data-c=uisize]')]) { s.oninput = () => sizes(+s.value); s.onchange = () => { sizes(+s.value); save(); o.resize(); }; } // the size changes on letting go, or the slider would move away from the mouse
+  const sizes = v => { kept.ui = v; pick('[data-c=uisizev]').textContent = `${v}%`; };
+  { const s = pick('[data-c=uisize]'); s.oninput = () => sizes(+s.value); s.onchange = () => { sizes(+s.value); save(); o.resize(); }; } // the size changes on letting go, or the slider would move away from the mouse
   paint(); strips();
 
-  const cells = [...box.querySelectorAll('[data-row]')].map(tr => [cars[+tr.dataset.row], [...tr.children].slice(1)]), KINDS = ['goal', 'assist', 'save', 'shot'];
+  const gauges = [...box.querySelectorAll('[data-meter]')].map(b => [+b.dataset.meter, b, b.querySelector('b')]), cells = [...box.querySelectorAll('[data-row]')].map(tr => [cars[+tr.dataset.row], [...tr.children].slice(1)]), KINDS = ['goal', 'assist', 'save', 'shot'];
   const text = (el, v) => { if (el.textContent !== v) el.textContent = v; };
   return {
+    /** The open window that was touched longest ago, other than this one and the boost meters. */
+    oldest: w => Object.entries(wins).filter(([k, x]) => x !== w && !x.hidden && k !== 'meters').sort((a, b) => (+a[1].style.zIndex || 0) - (+b[1].style.zIndex || 0))[0]?.[0],
     wins, open, get shown() { return !menu.hidden; }, flip,
     /** Called with every picture. boosts: each car's boost, or null while it's demoed. */
-    tick(time, boosts) { if (!wins.score.hidden) for (const [c, td] of cells) { KINDS.forEach((k, n) => text(td[n], String(r.events.filter(e => e.k === k && e.p === c.p.id && e.rt <= time).length))); const b = boosts[cars.indexOf(c)]; text(td[4], b == null ? 'Demoed' : String(b)); } },
+    tick(time, boosts) { if (wins.meters && !wins.meters.hidden) for (const [n, b, t] of gauges) { const v = boosts[n], s = v == null ? 'Demoed' : String(v); if (t.textContent !== s) { t.textContent = s; b.style.setProperty('--b', `${v || 0}%`); b.classList.toggle('low', v != null && v < 12); } }
+      if (!wins.score.hidden) for (const [c, td] of cells) { KINDS.forEach((k, n) => text(td[n], String(r.events.filter(e => e.k === k && e.p === c.p.id && e.rt <= time).length))); const b = boosts[cars.indexOf(c)]; text(td[4], b == null ? 'Demoed' : String(b)); } },
   };
 }

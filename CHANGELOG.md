@@ -3,11 +3,21 @@
 What changed in this code. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org). News for players is in `inhouse/sixmans.md` and `inhouse/copilot.md`.
 
-## [Unreleased]
+## [1.3.0] - 2027-01-01
 
 ### Added
 
+- 3D viewer: a row of buttons along the top that opens every window in one click.
+- 3D viewer: boost meters for all players, open from the start together with the camera settings.
+- 3D viewer: trails behind supersonic cars.
+- 3D viewer: click the picture to play or pause.
 - README: pictures of every main feature, in sections that open with a click. The setup guide is folded the same way.
+
+### Changed
+
+- 3D viewer: the ball is drawn larger, and the menus are 130% by default.
+- 3D viewer: new windows open in free space and in front. When there's no room, the one used longest ago closes.
+- 3D viewer: new, softer sounds for hits, goals, demos and boost.
 
 ## [1.2.1] - 2027-01-01
 

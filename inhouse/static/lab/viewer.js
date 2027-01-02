@@ -9,6 +9,7 @@ import { $, esc, clock } from './util.js';
 import { flight } from './flight.js';
 import { movable } from './panels.js';
 import { buildMenu } from './viewmenu.js';
+import { speaker } from './sound.js';
 import { TEAM, softDot, buildArena, buildBall, buildCar, customModel, ribbon } from './scene.js';
 export { loadModels } from './scene.js';
 
@@ -38,16 +39,16 @@ export function createViewer(box, r, fr, f, me) {
   composer.addPass(new RenderPass(scene, cam)); composer.addPass(bloom); composer.addPass(new OutputPass());
 
   const pads = buildArena(scene, f, fr.pads), padHits = fr.pads.map(() => []); for (const [n, t] of fr.taken) padHits[n].push(t);
-  const ball = buildBall(); scene.add(ball);
+  const orb = buildBall(), ball = new THREE.Group(); ball.add(orb); scene.add(ball);
   const marker = new THREE.Mesh(new THREE.RingGeometry(86, 100, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, depthWrite: false })); marker.rotation.x = -Math.PI / 2; scene.add(marker);
   const ballTrail = ribbon(0xbfd8ff, 16); scene.add(ballTrail.mesh);
   const pathGeo = new THREE.BufferGeometry(); pathGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(120 * 3), 3)); const path = new THREE.Line(pathGeo, new THREE.LineBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .85 })); path.frustumCulled = false; scene.add(path);
   const FL = 34;
   const cars = fr.players.map(id => {
-    const p = r.players.find(q => q.id === id), model = buildCar(p.team, p.car, p.hitbox), g = new THREE.Group(); g.add(model.group); const tag = nameplate(p.name, p.team), trail = ribbon(TEAM[p.team], 20);
+    const p = r.players.find(q => q.id === id), model = buildCar(p.team, p.car, p.hitbox), g = new THREE.Group(); g.add(model.group); const tag = nameplate(p.name, p.team), trail = ribbon(TEAM[p.team], 20), streaks = [0, 1].map(() => ribbon(new THREE.Color(TEAM[p.team]).lerp(new THREE.Color(0xffffff), .35), 11, 32, .6));
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FL * 3), 3)); fg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(FL * 3), 3));
     const flame = new THREE.Points(fg, new THREE.PointsMaterial({ size: 85, map: softDot, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); flame.frustumCulled = false;
-    scene.add(g, tag.sprite, trail.mesh, flame); return { p, g, model, tag, trail, flame };
+    scene.add(g, tag.sprite, trail.mesh, flame, ...streaks.map(s => s.mesh)); return { p, g, model, tag, trail, flame, streaks };
   });
   // Goal and demo explosions are computed from the time since the event, so scrubbing shows them correctly.
   const BN = 420, bg = new THREE.BufferGeometry(), bdir = Array.from({ length: BN }, () => new THREE.Vector3().randomDirection().multiplyScalar(.35 + Math.random() * .65)); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BN * 3), 3));
@@ -69,7 +70,7 @@ export function createViewer(box, r, fr, f, me) {
 
   let gone = false;
   const swap = (promise, apply) => promise.then(m => { if (m && !gone) apply(m); }).catch(e => console.warn('Could not load a custom model:', e));
-  swap(customModel(['ball']), m => { if (ball.geometry) { ball.geometry.dispose(); ball.geometry = new THREE.BufferGeometry(); } ball.clear(); ball.add(m); });
+  swap(customModel(['ball']), m => { if (orb.geometry) { orb.geometry.dispose(); orb.geometry = new THREE.BufferGeometry(); } orb.clear(); orb.add(m); });
   cars.forEach(c => swap(customModel([c.p.car, c.p.hitbox], c.p.hitbox), m => { c.model.group.clear(); c.model.group.add(m); }));
 
   const D = fr.data, S = fr.stride, end = fr.t[fr.n - 1] / 1000, goals = r.events.filter(e => e.k === 'goal'), booms = r.events.filter(e => e.k === 'goal' || e.k === 'demo'), nameOf = id => r.players.find(p => p.id === id)?.name || 'Unknown';
@@ -121,9 +122,10 @@ export function createViewer(box, r, fr, f, me) {
   const camPick = `<select data-c="cam" aria-label="Camera"><option value="free">Free camera</option><optgroup label="Player view">${cars.map((c, i) => `<option value="${i}">${esc(c.p.name)}${i === mine ? ' (you)' : ''}</option>`).join('')}</optgroup><optgroup label="Automatic"><option value="auto">Auto follow</option><option value="tv">Broadcast</option><option value="top">Overhead</option><option value="side">Diagonal</option></optgroup></select>`;
   const tiles = (name, w) => { // a new window takes the first free spot, and stays where it's dragged
     if (places[name] && places[name][2] !== 'auto') return panels.all(); delete places[name]; panels.all();
-    w.style.maxHeight = ''; const b = box.getBoundingClientRect(), me2 = w.getBoundingClientRect(), G = 8, low = b.bottom - 76, most = Math.min(me2.height, 260), left = b.left + G + (menu.shown ? box.querySelector('.vmenu').getBoundingClientRect().width : 0);
+    w.style.maxHeight = ''; const b = box.getBoundingClientRect(), me2 = w.getBoundingClientRect(), G = 8, low = b.bottom - 80 * (me2.width / w.offsetWidth || 1), most = Math.min(me2.height, 260), left = b.left + G + (menu.shown ? box.querySelector('.vmenu').getBoundingClientRect().width : 0);
     const others = Object.values(menu.wins).filter(x => x !== w && !x.hidden).map(x => x.getBoundingClientRect()); let best = null;
     for (let x = me2.left; x >= left && !best; x -= 24) for (let y = me2.top; y + most <= low && !best; y += 24) { const h = Math.min(me2.height, low - y); if (!others.some(o => x < o.right + G && x + me2.width > o.left - G && y < o.bottom + G && y + h > o.top - G)) best = [x, y]; }
+    const old = !best && menu.oldest(w); if (old) { menu.open(old, false); return tiles(name, w); } // no room left: the one used longest ago makes way, so windows never pile up
     if (!best) best = [Math.max(left, me2.left - 26 * others.length), me2.top + 26 * others.length]; // full up: overlap, but leave every title showing
     w.style.maxHeight = `${(low - best[1]) / (me2.width / w.offsetWidth || 1)}px`;
     places[name] = [(best[0] - me2.left) / box.clientWidth, (best[1] - me2.top) / box.clientHeight, 'auto']; panels.all();
@@ -142,6 +144,32 @@ export function createViewer(box, r, fr, f, me) {
     let n = 0; const steps = rb.max - 1;
     for (let k = 0; k <= steps; k++) { const t = time - secs * k / steps; if (t < 0 || !sample(t, off, pts[n]) || (n && pts[n].distanceTo(pts[n - 1]) > 700)) break; if (!n || pts[n].distanceToSquared(pts[n - 1]) > 9) n++; }
     rb.set(pts, n, cam.position);
+  }
+  const larger = at => Math.min(2, Math.max(1, cam.position.distanceTo(at) / 3600));
+  /** When each car was supersonic, as in the game: from 2,200 a second, until it has been under 2,100 for a second. */
+  const quick = cars.map((_, n) => {
+    const off = 3 + 8 * n, out = new Uint8Array(fr.n); let on = false, slowed = 0;
+    for (let i = 0; i < fr.n; i++) {
+      const a = Math.max(0, i - 2), b = Math.min(fr.n - 1, i + 2), t = fr.t[i] / 1000;
+      const A = a * S + off, B = b * S + off; if (b === a || D[i * S + off] === -32768 || D[A] === -32768 || D[B] === -32768) { on = false; continue; }
+      const v = Math.hypot(D[B] - D[A], D[B + 1] - D[A + 1], D[B + 2] - D[A + 2]) / (fr.t[b] - fr.t[a]) * 1000; if (v > 4000) { on = false; continue; } // put back after a goal or a demo
+      if (v >= 2190) { on = true; slowed = 0; } else if (on && v < 2100) { slowed ||= t; if (t - slowed > 1) { on = false; slowed = 0; } } else slowed = 0;
+      out[i] = on ? 1 : 0;
+    }
+    return out;
+  });
+  /** Two bright lines from the back wheels while a car is supersonic. They shrink away once it slows down. */
+  function drawStreaks(c, n, off, on, k) {
+    c.streaks.forEach((s, side) => {
+      let m = 0, gap = 0; const steps = s.max - 1;
+      if (on) for (let j = 0; j <= steps; j++) {
+        const t = time - .65 * j / steps; if (t < 0) break;
+        if (!quick[n][index(t)]) { if (m) break; gap = j; continue; }
+        if (!sample(t, off, pts[m], spin)) break;
+        pts[m].add(dir.set(c.model.tailX * .8, 4, side ? 27 : -27).multiplyScalar(k).applyQuaternion(spin)); pts[m].y += 17 * (k - 1); if (m && pts[m].distanceTo(pts[m - 1]) > 400) break; m++;
+      }
+      s.set(pts, gap > steps - 3 ? 0 : m, cam.position);
+    });
   }
   function drawFlame(c, off, now) {
     const p = c.flame.geometry.attributes.position, col = c.flame.geometry.attributes.color;
@@ -180,10 +208,19 @@ export function createViewer(box, r, fr, f, me) {
     cars.forEach((c, n) => { if (!c.g.visible) return; const x = px(c.g.position.x), y = py(c.g.position.z); dir.set(1, 0, 0).applyQuaternion(c.g.quaternion); const a = Math.atan2(-dir.z, -dir.x); mx.save(); mx.translate(x, y); mx.rotate(a); mx.fillStyle = c.p.team ? '#ff7a1f' : '#2f86ff'; mx.beginPath(); mx.moveTo(10, 0); mx.lineTo(-7, 6.5); mx.lineTo(-7, -6.5); mx.closePath(); mx.fill(); if (n === mine) { mx.strokeStyle = '#fff'; mx.lineWidth = 2; mx.stroke(); } mx.restore(); });
     if (ball.visible) { mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(px(ball.position.x), py(ball.position.z), 5, 0, 7); mx.fill(); }
   }
-  // Simple made-up sounds: a tap for each hit and a boom for goals and demos.
-  let audio = null, heard = 0; const taps = [...(r.hits || []).map(h => [h[1], 0]), ...booms.map(b => [b.rt, 1])].sort((a, b) => a[0] - b[0]);
+  // Louder when it's close to the camera and when the ball was hit harder.
+  let audio = null, speak = null, heard = 0, hissing = false; const taps = [...(r.hits || []).map(h => [h[1], 'hit']), ...booms.map(b => [b.rt, b.k, b])].sort((a, b) => a[0] - b[0]), ear = new THREE.Vector3();
   function sounds() {
-    if (q('sound').checked && playing && time > heard && time - heard < 1) { audio ||= new AudioContext(); for (const [t, big] of taps) if (t > heard && t <= time) { const o = audio.createOscillator(), g = audio.createGain(), now = audio.currentTime, len = big ? .9 : .12; o.type = big ? 'sawtooth' : 'triangle'; o.frequency.setValueAtTime(big ? 110 : 190, now); o.frequency.exponentialRampToValueAtTime(big ? 28 : 70, now + len); g.gain.setValueAtTime(big ? .25 : .3, now); g.gain.exponentialRampToValueAtTime(.001, now + len); o.connect(g).connect(audio.destination); o.start(now); o.stop(now + len); } }
+    const on = q('sound').checked && playing;
+    if (on && !audio) { audio = new AudioContext(); speak = speaker(audio); }
+    if (on && time > heard && time - heard < 1) for (const [t, k, b] of taps) if (t > heard && t <= time) {
+      if (k === 'goal') { speak.goal(); continue; }
+      if (b) ear.set(b.x, 40, b.y); else if (!sample(t, 0, ear)) continue;
+      const near = Math.max(0, 1 - cam.position.distanceTo(ear) / 9000) ** 2; let hard = .4;
+      if (!b && t > .1 && sample(t - .08, 0, pa) && sample(t, 0, pb)) { dir.subVectors(pb, pa).divideScalar(.08); if (sample(t + .08, 0, pa)) hard = Math.min(1, pa.sub(pb).divideScalar(.08).sub(dir).length() / 3200); }
+      const side = tmp.copy(ear).project(cam).x; b ? speak.demo(near, side) : speak.hit(hard, near, side);
+    }
+    const jet = on && !!boosting[+mode]; if (speak && jet !== hissing) speak.boost(hissing = jet);
     heard = time;
   }
   // ---- the camera panel ----
@@ -259,27 +296,29 @@ export function createViewer(box, r, fr, f, me) {
   function turnBall(passed) {
     if (fr.spin) {
       const i = index(time), j = Math.min(i + 1, fr.n - 1), at = (q, n) => { const o = n * S + fr.spin; return q.set(-D[o], -D[o + 2], -D[o + 1], D[o + 3]).normalize(); };
-      at(qa, i); at(qb, D[j * S] === -32768 ? i : j); ball.quaternion.copy(qa.slerp(qb, j > i ? Math.min(1, Math.max(0, (time * 1000 - fr.t[i]) / (fr.t[j] - fr.t[i]))) : 0)); return;
+      at(qa, i); at(qb, D[j * S] === -32768 ? i : j); orb.quaternion.copy(qa.slerp(qb, j > i ? Math.min(1, Math.max(0, (time * 1000 - fr.t[i]) / (fr.t[j] - fr.t[i]))) : 0)); return;
     }
     if (passed <= 0 || passed > .25) return;
     tmp.subVectors(ball.position, oldBall).divideScalar(passed); if (ball.position.y < 115 && tmp.lengthSq() < 4e7) rolling.crossVectors(UP, tmp).divideScalar(92.75).clampLength(0, 6);
-    const fast = rolling.length(); if (fast > .01) ball.quaternion.premultiply(spin.setFromAxisAngle(dir.copy(rolling).divideScalar(fast), fast * passed));
+    const fast = rolling.length(); if (fast > .01) orb.quaternion.premultiply(spin.setFromAxisAngle(dir.copy(rolling).divideScalar(fast), fast * passed));
   }
 
   function draw(dt) {
     const i = index(time), hq = q('fine').checked, showBoost = q('boost').checked, showNames = q('names').checked, secs = +q('len').value;
     oldBall.copy(ball.position); const scored = drawBurst(); ball.visible = sample(time, 0, ball.position) && !scored; marker.visible = ball.visible; marker.position.set(ball.position.x, 5, ball.position.z);
     if (ball.visible) turnBall(time - spun);
+    const big = 1.3 * larger(ball.position); orb.scale.setScalar(big); orb.position.y = Math.max(0, 92.75 * big - ball.position.y); // drawn larger than in the game, as the user asked, and never sunk into the floor
+    marker.scale.setScalar(big);
     spun = time;
     drawTrail(ballTrail, 0, q('btrail').checked && ball.visible, secs);
     cars.forEach((c, n) => {
       const off = 3 + 8 * n; before.copy(c.g.position); const on = sample(time, off, c.g.position, c.g.quaternion), v = D[i * S + off + 7], boost = on ? Math.round((v & 255) / 2.55) : 0, me2 = String(n) === mode;
       c.g.visible = on; c.tag.sprite.visible = on && showNames && !me2;
       // Cars are drawn somewhat larger when far away, so they stay readable on the full field.
-      const k = Math.min(2, Math.max(1, cam.position.distanceTo(c.g.position) / 3600)); c.model.group.scale.setScalar(k); c.g.position.y += 17 * (k - 1);
+      const k = larger(c.g.position); c.model.group.scale.setScalar(k); c.g.position.y += 17 * (k - 1);
       c.tag.sprite.position.copy(c.g.position); c.tag.sprite.position.y += view.tags * k; if (on) c.tag.set(boost, showBoost);
       tmp.subVectors(c.g.position, before); dir.set(1, 0, 0).applyQuaternion(c.g.quaternion); const roll = tmp.dot(dir) / 16; if (Math.abs(roll) < 30) c.model.wheels.forEach(w => { w.rotation.y -= roll; });
-      drawFlame(c, off, on); drawTrail(c.trail, off, on && q('ctrail').checked, secs); boosting[n] = on && v >= 256; if (boosts[n] !== (on ? boost : null)) { boosts[n] = on ? boost : null; text(nums[n], on ? String(boost) : 'X'); nums[n].title = on ? '' : 'Demoed'; nums[n].style.setProperty('--b', `${boost}%`); }
+      drawFlame(c, off, on); drawTrail(c.trail, off, on && q('ctrail').checked, secs); drawStreaks(c, n, off, on && q('super').checked, k); boosting[n] = on && v >= 256; if (boosts[n] !== (on ? boost : null)) { boosts[n] = on ? boost : null; text(nums[n], on ? String(boost) : 'X'); nums[n].title = on ? '' : 'Demoed'; nums[n].style.setProperty('--b', `${boost}%`); }
     });
     const ms = time * 1000, showPads = q('pads').checked; pads.forEach((p, n) => { const wait = fr.pads[n][2] ? 10000 : 4000; p.base.visible = showPads; p.live.visible = showPads && !padHits[n].some(t => t <= ms && ms < t + wait); if (p.live.userData.orb) p.live.userData.orb.position.y = 115 + 12 * Math.sin(time * 2.4 + n); });
 
@@ -347,7 +386,14 @@ export function createViewer(box, r, fr, f, me) {
     cam.position.add(step); orbit.target.add(step);
   }
   // A drag or a scroll takes the camera; a plain click does not.
-  let grab = null; const el = renderer.domElement;
+  let grab = null, press = null; const el = renderer.domElement;
+  if (!inline) { // a plain left click anywhere on the picture plays or pauses. Turning the camera doesn't
+    const flash = document.createElement('div'); flash.className = 'flash'; flash.hidden = true; box.append(flash);
+    box.addEventListener('pointerdown', e => { press = e.target === el && e.button === 0 && e.isPrimary ? [e.clientX, e.clientY] : null; }, true);
+    el.addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 4) press = null; }, true);
+    el.addEventListener('click', () => { if (!press) return; press = null; toggle(); flash.innerHTML = icon(playing ? 'play' : 'pause'); flash.hidden = true; void flash.offsetWidth; flash.hidden = false; });
+    flash.addEventListener('animationend', () => { flash.hidden = true; });
+  }
   box.addEventListener('pointerdown', e => { if (e.target !== el) return; if (mode === 'free') return anchor(); grab = [e.clientX, e.clientY]; orbit.enabled = true; }, true);
   el.addEventListener('pointermove', e => { if (grab && Math.hypot(e.clientX - grab[0], e.clientY - grab[1]) > 4) { grab = null; detach(); } }, true);
   const let_go = () => { if (grab) { grab = null; orbit.enabled = mode === 'free'; } }; addEventListener('pointerup', let_go); addEventListener('pointercancel', let_go);
@@ -356,7 +402,7 @@ export function createViewer(box, r, fr, f, me) {
   let sharp = 2; // drawn up to twice as large as the screen and scaled down, which keeps thin lines and far cars crisp. The first thing to go on a slower PC
   const MOST = 9e6; // dots in one picture, a little over 4K
   const quality = () => { const hq = q('fine').checked; lights.quality(hq); size(); };
-  const size = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const zoom = Math.max(.6, Math.min(Math.max(1, Math.min(w / 1350, h / 760, 2.4)) * (kept.ui || 100) / 100, Math.max(1, w / 340), Math.max(1, h / 300))); (box.closest('.stage') || box).style.setProperty('--z', zoom.toFixed(3)); box.dataset.fit = w / zoom < 640 ? 's' : w / zoom < 1080 ? 'm' : 'l'; const pr = q('fine').checked ? Math.max(1, Math.min(Math.max(sharp, Math.min(devicePixelRatio, 2)), Math.sqrt(MOST / (w * h)))) : 1; renderer.setPixelRatio(pr); renderer.setSize(w, h); composer.setPixelRatio(pr); composer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  const size = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const zoom = Math.max(.6, Math.min(Math.max(1, Math.min(w / 1350, h / 760, 2.4)) * (kept.ui || 130) / 100, Math.max(1, w / 340), Math.max(1, h / 300))); (box.closest('.stage') || box).style.setProperty('--z', zoom.toFixed(3)); box.dataset.fit = w / zoom < 640 ? 's' : w / zoom < 1080 ? 'm' : 'l'; const pr = q('fine').checked ? Math.max(1, Math.min(Math.max(sharp, Math.min(devicePixelRatio, 2)), Math.sqrt(MOST / (w * h)))) : 1; renderer.setPixelRatio(pr); renderer.setSize(w, h); composer.setPixelRatio(pr); composer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   q('play').onclick = toggle; q('back').onclick = () => seek(time - 5); q('fwd').onclick = () => seek(time + 5); range.oninput = () => seek(+range.value); q('fine').onchange = quality; q('cam').onchange = e => { camera(e.target.value); e.target.blur(); };
   q('prev').onclick = () => seek((goals.filter(e => e.rt - 5 < time - 1.5).pop()?.rt ?? 5) - 5); q('next').onclick = () => { const g = goals.find(e => e.rt - 5 > time + .5); if (g) seek(g.rt - 5); };
   q('len').oninput = e => { q('lenv').textContent = `${e.target.value} s`; }; 
@@ -382,7 +428,8 @@ export function createViewer(box, r, fr, f, me) {
   q('tsize').oninput = () => { kept.tags = +q('tsize').value; q('tsizev').textContent = `${kept.tags}%`; save(); };
   q('msize').value = places.map_size || 132; q('msize').oninput = () => panels.size(+q('msize').value); q('home').onclick = () => { panels.reset(); Object.values(menu.wins).filter(w => !w.hidden).forEach(w => tiles(w.dataset.win, w)); };
   const ro = new ResizeObserver(size); ro.observe(box); const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(box);
-  size(); camera('tv'); seek(fr.t[Math.max(0, fr.live.indexOf(1))] / 1000); draw(0); detach(); // starts free, from the broadcast spot
+  size(); if (!inline && box.dataset.fit !== 's') for (const k of ['meters', 'camera']) if (kept.wins?.[k] ?? 1) menu.open(k, true);
+  camera('tv'); seek(fr.t[Math.max(0, fr.live.indexOf(1))] / 1000); draw(0); detach(); // starts free, from the broadcast spot
   raf = requestAnimationFrame(frame);
   return { seek, camera, play, rate: v => { pace = v; }, option: k => q(k), actions: $('[data-actions]', box), menu: on => menu.flip(on ?? !menu.shown), panel: on => flip(on ?? panel.hidden), get time() { return time; }, get playing() { return playing; }, dispose() { gone = true; fill(false); cancelAnimationFrame(raf); audio?.close(); removeEventListener('keydown', keys); removeEventListener('keyup', swallow); removeEventListener('keyup', lift); removeEventListener('blur', drop); removeEventListener('pointerup', let_go); removeEventListener('pointercancel', let_go); ro.disconnect(); io.disconnect(); panels.stop(); orbit.dispose(); lights.dispose(); composer.dispose(); bloom.dispose(); scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { m.map !== softDot && m.map?.dispose(); m.bumpMap?.dispose(); m.normalMap?.dispose(); m.dispose(); } }); renderer.dispose(); renderer.forceContextLoss(); } };
 }

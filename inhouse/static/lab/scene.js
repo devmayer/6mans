@@ -185,7 +185,7 @@ function space(scene) {
 
 export function buildBall() {
   if (ready.has('ball')) {
-    const g = new THREE.Group(), o = ready.get('ball').clone(true), b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), k = 185.5 / Math.max(s.x, s.y, s.z);
+    const g = new THREE.Group(), o = ready.get('ball').clone(true), b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), k = 190.5 / Math.max(s.x, s.y, s.z); // its panels stand out a little: this makes the body itself the game's size, 92.75 from the middle
     o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = true; } });
     const h = new THREE.Group(); o.position.sub(b.getCenter(new THREE.Vector3())); h.add(o); h.scale.setScalar(k); g.add(h); return g;
   }
@@ -279,7 +279,7 @@ export async function customModel(names, hitbox) {
 }
 
 /** Camera-facing ribbon that fades towards its tail. */
-export function ribbon(color, width, max = 160) {
+export function ribbon(color, width, max = 160, least = 0) { // least: how much of it stays close to the camera, 0 to 1
   const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 6), col = new Float32Array(max * 6), idx = []; for (let i = 0; i < max - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
   const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })), c = new THREE.Color(color), a = new THREE.Vector3(), b = new THREE.Vector3(); mesh.frustumCulled = false; mesh.visible = false;
@@ -287,8 +287,8 @@ export function ribbon(color, width, max = 160) {
     mesh.visible = n > 1; if (n < 2) return;
     for (let i = 0; i < n; i++) {
       const p = points[i], q = points[Math.min(i + 1, n - 1)], o = points[Math.max(i - 1, 0)], f = 1 - i / (n - 1);
-      a.subVectors(q, o); b.subVectors(eye, p); const away = b.length(), near = Math.min(1, away / 2600); b.cross(a).normalize().multiplyScalar(width * (.2 + .8 * f) * Math.max(.12, near)); // thinner close to the camera, where it would fill the picture
-      pos.set([p.x + b.x, p.y + b.y, p.z + b.z, p.x - b.x, p.y - b.y, p.z - b.z], i * 6); const k = f * .7 * Math.min(1, Math.max(0, (away - 120) / 900)); col.set([c.r * k, c.g * k, c.b * k, c.r * k, c.g * k, c.b * k], i * 6);
+      a.subVectors(q, o); b.subVectors(eye, p); const away = b.length(), near = Math.max(least, Math.min(1, away / 2600)); b.cross(a).normalize().multiplyScalar(width * (.2 + .8 * f) * Math.max(.12, near)); // thinner close to the camera, where it would fill the picture
+      pos.set([p.x + b.x, p.y + b.y, p.z + b.z, p.x - b.x, p.y - b.y, p.z - b.z], i * 6); const k = f ** (least ? .6 : 1) * (least ? 1.25 : .7) * Math.min(1, Math.max(least, (away - 120) / 900)); col.set([c.r * k, c.g * k, c.b * k, c.r * k, c.g * k, c.b * k], i * 6);
     }
     g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; g.setDrawRange(0, (n - 1) * 6);
   } };

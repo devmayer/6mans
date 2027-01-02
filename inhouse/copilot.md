@@ -1,5 +1,16 @@
 # What the bot posts in copilot-log. Newest first. Each heading is posted once, so add a new heading for each update.
 
+## Replay Copilot: 3D viewer buttons along the top
+
+- **One click for everything**: boost, camera, score, playback, events, shots and the rest are buttons along the top now. The side menu only has sizes, timeline markers and what's drawn on the field.
+- **Boost meters and camera settings** are open from the start. Close one and it stays closed next time.
+- **Bigger menus** by default. The size slider is still in the side menu.
+- **Windows don't pile up**: a new one opens in free space and in front. If there's no room, the one you used longest ago closes.
+- **Click the picture** to play or pause. Dragging still moves the camera.
+- **Bigger ball**, in every view.
+- **Supersonic trails** behind cars at top speed. You can switch them off in the side menu.
+- **New sounds**: soft hits that get louder with harder shots and closer cars, a rumble for goals and a quiet boost. They're off until you turn them on under Playback.
+
 ## Replay Copilot: the 3D viewer, rebuilt
 
 - **New menu** at the top left. It opens windows you can drag anywhere: camera, scoreboard, playback, event list, shot chart, boost pickups, kickoffs, player stats and team stats.
