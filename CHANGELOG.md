@@ -3,6 +3,30 @@
 What changed in this code. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org). News for players is in `inhouse/sixmans.md` and `inhouse/copilot.md`.
 
+## [1.4.0] - 2027-01-01
+
+### Added
+
+- 3D viewer: a slider for the size of the ball.
+- Match pages: the stats beside the 3D view can be dragged wider or narrower.
+- Match pages: everyone's rank before and after a ranked match, sent by the next version of the app (`/api/lab/app/matchranks`).
+
+### Changed
+
+- README: 6mans comes first now, and Replay Copilot has its own section after it.
+- Replay Copilot's pages use up to 2,480 px of a wide window, up from 1,840.
+- Players page: smaller cards, highlights and sorting. Stat leaders and ranked leaders are one tab.
+- 3D viewer: Highlights, Copy link and Stats are in the top row, which uses the full width. The menus are 115% by default.
+
+### Fixed
+
+- 3D viewer: the ball was too big. It has the game's size next to the cars again.
+- 3D viewer: cars surged back and forth, because replays save some positions late or twice. `motion.js` evens them out.
+- 3D viewer: demoed cars stood still instead of disappearing.
+- Session pages: the goals map collapsed on wide screens, teammates' rows were too tall, and the table was cut off.
+- Recap, Leaders and the setup steps were wider than a phone.
+- Apps were told they weren't connected any more while the bot was starting. They now get a 503 and try again.
+
 ## [1.3.0] - 2027-01-01
 
 ### Added

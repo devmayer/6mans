@@ -9,13 +9,12 @@ const STEPS = [
   { at: 'stats', name: 'Live stats', title: 'Turn on live stats?', why: 'So you can see boost, possession and tips while you play. Rocket League only sends these to the app once its Stats API setting is on.', without: 'Without it, sending replays still works, but the live match page stays empty.', done: s => s.stats === 'on' && 'On' },
 ];
 
-/** Shows the setup if this is the first time. `again` opens it later from the button at the top. */
+/** Shows the setup if this is the first time. `again` opens it later from Settings. */
 export async function welcome(box, again) {
   let s; try { s = await state(); } catch { return; }
   if (!again && s.welcomed) return;
   let n = -1, drawn = '', stop = false;
   const moved = () => dispatchEvent(new Event('setup-step'));   // the cards show more here than on the normal page
-  if (again) localStorage.removeItem('no-epic-card');
   const body = document.body, last = STEPS.length, nav = $('#welnav');
   const close = async () => { stop = true; clearInterval(timer); delete body.dataset.step; moved(); box.innerHTML = nav.innerHTML = ''; await send('welcome', {}).catch(() => {}); scrollTo(0, 0); };
   const go = i => { n = i; drawn = ''; draw(); scrollTo(0, 0); box.querySelector('h1')?.focus(); };

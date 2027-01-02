@@ -57,7 +57,7 @@ In Documents\My Games\Rocket League\TAGame\Demos. Rocket League only makes one w
 Yes. 4v4 is played on a bigger map, and the 3D view uses its real size and its 40 boost pads. Season averages still use the normal map's boost pads for 4v4 games.
 
 ? How do I compare two players?
-Open **Players**, then **Stat leaders** or **Ranked leaders**, and pick any two names under **Compare any two players**. Clicking two players on the list works too.
+Open **Players**, then **Leaders**, choose **6mans** or **Ranked**, and pick any two names under **Compare any two players**. Clicking two players on the list works too.
 
 ? Why is my replay still being read?
 Replays are read one at a time, and 6mans matches go first. One replay takes a few minutes at most when it's quiet. A big batch can take an hour or more.

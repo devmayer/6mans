@@ -1,5 +1,29 @@
 # What the bot posts in copilot-log. Newest first. Each heading is posted once, so add a new heading for each update.
 
+## Replay Copilot: resizable stats and a new Players page
+
+- **Drag the edge of the stats** beside a 3D replay to make them wider or narrower. The 3D view resizes with it, and the width is kept. Double-click to reset.
+- **New Players page**: smaller cards, more of them on screen, and highlights along the top. Sort by most played, best with, hardest to beat or latest.
+- **One Leaders tab** instead of two. Switch between 6mans and ranked inside it.
+- **Ranks for everyone in a ranked match** are coming with the next version of the app.
+- **Pages use the whole window** on big screens, and the leaders list sits next to the top three.
+- Fixed: the goals map on a session page shrank to a few dots on wide screens, and its table was cut off.
+- Fixed: Recap, Leaders and the setup steps didn't fit on phones.
+- New film of the live match page.
+- Fixed: after an update here, the app could say it wasn't connected any more although it was.
+
+## Replay Copilot: smooth cars and working demos in the 3D viewer
+
+- **Cars no longer surge back and forth.** Replays save some positions late or twice, and the viewer copied that. It evens them out now. Hits and bounces stay sharp.
+- **Demoed cars disappear** until they're back. Before, they stood still where they were hit.
+- **The top row uses the full width**, with Highlights, Copy link and Stats on the right. The strip on the right edge is gone.
+- **Menus are a little smaller** by default.
+
+## Replay Copilot: the ball is its real size again
+
+- The last update made the ball in the 3D viewer too big. Next to the cars it's now the same size as in the game.
+- There's a **Ball** slider under Sizes in the side menu, from 50% to 200%.
+
 ## Replay Copilot: 3D viewer buttons along the top
 
 - **One click for everything**: boost, camera, score, playback, events, shots and the rest are buttons along the top now. The side menu only has sizes, timeline markers and what's drawn on the field.

@@ -3,17 +3,59 @@
 The code behind [6mans.com](https://6mans.com): a Discord bot for Rocket League queues, and the website that goes with it. Players queue in
 Discord or the browser, get split into teams, vote on the result and climb a ladder. It runs for one server or many.
 
-It also holds the website half of **Replay Copilot**: upload a replay and get a 3D view of the
-match, stats, habits to work on and shot maps. The small Windows app
-that goes with it has its own repository: [devmayer/replay-copilot](https://github.com/devmayer/replay-copilot).
+**What it does**
+
+- **Queues** in Discord and on the website, with ready checks
+- **Fair teams**, balanced by rating or picked by captains, then a map vote
+- **Results** voted on by the players, with rating changes straight after
+- **Leaderboard, player pages and match history** for each season
+- **Staff tools** for corrections, penalties and settings
+
+It also holds the website half of [Replay Copilot](#replay-copilot), an extra for watching replays in 3D. It has its own section further down.
 
 ## What it looks like
 
-![A replay in 3D, seen from behind a player's car](docs/img/viewer.webp)
+![The queues page, with a match waiting for players to ready up](docs/img/queue.webp)
 
 Click a section to open it. Every player name in these pictures is made up. Ranks are plain badges here, and Rocket League's own on the live site.
 
-### Replay Copilot
+<details>
+<summary><b>Queues and teams</b></summary>
+
+Join from Discord or the browser. When a queue fills, everyone readies up.
+
+Teams are balanced by rating, or picked by captains. Then everyone votes on the map.
+
+![Two balanced teams and a map vote](docs/img/teams.webp)
+
+</details>
+
+<details>
+<summary><b>Leaderboard and player pages</b></summary>
+
+![The leaderboard, with ratings and the past 24 hours](docs/img/leaderboard.webp)
+
+Every player has a page with their rank, rating over time and stats.
+
+![A player's page, with rank progress and stats](docs/img/player.webp)
+
+</details>
+
+<details>
+<summary><b>Match history</b></summary>
+
+Every match by day. Click a block to open it.
+
+![Match history, one block for each match](docs/img/history.webp)
+
+</details>
+
+## Replay Copilot
+
+An extra part of the site: upload a replay and get a 3D view of the match, stats, habits to work on and shot maps. It's the same website and the
+same code. The small Windows app that goes with it has its own repository: [devmayer/replay-copilot](https://github.com/devmayer/replay-copilot).
+
+![A replay in 3D, seen from behind a player's car](docs/img/viewer.webp)
 
 <details>
 <summary><b>3D replays</b></summary>
@@ -73,41 +115,6 @@ Every shot with its direction, speed, height and how likely it was to go in.
 Live stats while you play. This needs the [Windows app](https://github.com/devmayer/replay-copilot). The picture is a recorded match played back, with made-up names.
 
 ![The live match page, with possession, boost and shots](docs/img/live.webp)
-
-</details>
-
-### 6mans
-
-<details>
-<summary><b>Queues and teams</b></summary>
-
-Join from Discord or the browser. When a queue fills, everyone readies up.
-
-![The queues page, with a match waiting for players to ready up](docs/img/queue.webp)
-
-Teams are balanced by rating, or picked by captains. Then everyone votes on the map.
-
-![Two balanced teams and a map vote](docs/img/teams.webp)
-
-</details>
-
-<details>
-<summary><b>Leaderboard and player pages</b></summary>
-
-![The leaderboard, with ratings and the past 24 hours](docs/img/leaderboard.webp)
-
-Every player has a page with their rank, rating over time and stats.
-
-![A player's page, with rank progress and stats](docs/img/player.webp)
-
-</details>
-
-<details>
-<summary><b>Match history</b></summary>
-
-Every match by day. Click a block to open it.
-
-![Match history, one block for each match](docs/img/history.webp)
 
 </details>
 

@@ -10,6 +10,7 @@ import { flight } from './flight.js';
 import { movable } from './panels.js';
 import { buildMenu } from './viewmenu.js';
 import { speaker } from './sound.js';
+import { steady } from './motion.js';
 import { TEAM, softDot, buildArena, buildBall, buildCar, customModel, ribbon } from './scene.js';
 export { loadModels } from './scene.js';
 
@@ -73,11 +74,11 @@ export function createViewer(box, r, fr, f, me) {
   swap(customModel(['ball']), m => { if (orb.geometry) { orb.geometry.dispose(); orb.geometry = new THREE.BufferGeometry(); } orb.clear(); orb.add(m); });
   cars.forEach(c => swap(customModel([c.p.car, c.p.hitbox], c.p.hitbox), m => { c.model.group.clear(); c.model.group.add(m); }));
 
-  const D = fr.data, S = fr.stride, end = fr.t[fr.n - 1] / 1000, goals = r.events.filter(e => e.k === 'goal'), booms = r.events.filter(e => e.k === 'goal' || e.k === 'demo'), nameOf = id => r.players.find(p => p.id === id)?.name || 'Unknown';
+  const D = steady(r, fr), S = fr.stride, end = fr.t[fr.n - 1] / 1000, goals = r.events.filter(e => e.k === 'goal'), booms = r.events.filter(e => e.k === 'goal' || e.k === 'demo'), nameOf = id => r.players.find(p => p.id === id)?.name || 'Unknown';
   const index = t => { let a = 0, b = fr.n - 1; const ms = t * 1000; while (a < b) { const m = (a + b + 1) >> 1; fr.t[m] <= ms ? a = m : b = m - 1; } return a; };
   const qa = new THREE.Quaternion(), qc = new THREE.Quaternion(), qd = new THREE.Quaternion(), qb = new THREE.Quaternion();
   /** Position (and rotation) of an object at a moment; false while it does not exist. */
-  // Replays hold about 11 positions a second. Straight lines between them make everything kink 11 times a second, so this draws
+  // Replays hold 20 to 30 positions a second. Straight lines between them make everything kink that often, so this draws
   // a curve through them. Where the speed changes at once, like a hit or a bounce, the corner is real and stays.
   const far = (a, b, gap) => D[a] === -32768 || D[b] === -32768 || gap > 400 || gap <= 0 || Math.hypot(D[b] - D[a], D[b + 1] - D[a + 1]) > 1500, bend = [0, 0, 0, 0, 0, 0];
   /** Speed at one end of a stretch: between this stretch's and the one next to it. put: where in bend it goes. */
@@ -307,7 +308,7 @@ export function createViewer(box, r, fr, f, me) {
     const i = index(time), hq = q('fine').checked, showBoost = q('boost').checked, showNames = q('names').checked, secs = +q('len').value;
     oldBall.copy(ball.position); const scored = drawBurst(); ball.visible = sample(time, 0, ball.position) && !scored; marker.visible = ball.visible; marker.position.set(ball.position.x, 5, ball.position.z);
     if (ball.visible) turnBall(time - spun);
-    const big = 1.3 * larger(ball.position); orb.scale.setScalar(big); orb.position.y = Math.max(0, 92.75 * big - ball.position.y); // drawn larger than in the game, as the user asked, and never sunk into the floor
+    const big = larger(ball.position) * (kept.ball || 100) / 100; orb.scale.setScalar(big); orb.position.y = Math.max(0, 92.75 * big - ball.position.y); // the game's size next to the cars, times the slider, and never sunk into the floor
     marker.scale.setScalar(big);
     spun = time;
     drawTrail(ballTrail, 0, q('btrail').checked && ball.visible, secs);
@@ -402,7 +403,7 @@ export function createViewer(box, r, fr, f, me) {
   let sharp = 2; // drawn up to twice as large as the screen and scaled down, which keeps thin lines and far cars crisp. The first thing to go on a slower PC
   const MOST = 9e6; // dots in one picture, a little over 4K
   const quality = () => { const hq = q('fine').checked; lights.quality(hq); size(); };
-  const size = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const zoom = Math.max(.6, Math.min(Math.max(1, Math.min(w / 1350, h / 760, 2.4)) * (kept.ui || 130) / 100, Math.max(1, w / 340), Math.max(1, h / 300))); (box.closest('.stage') || box).style.setProperty('--z', zoom.toFixed(3)); box.dataset.fit = w / zoom < 640 ? 's' : w / zoom < 1080 ? 'm' : 'l'; const pr = q('fine').checked ? Math.max(1, Math.min(Math.max(sharp, Math.min(devicePixelRatio, 2)), Math.sqrt(MOST / (w * h)))) : 1; renderer.setPixelRatio(pr); renderer.setSize(w, h); composer.setPixelRatio(pr); composer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  const size = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const zoom = Math.max(.6, Math.min(Math.max(1, Math.min(w / 1350, h / 760, 2.4)) * (kept.ui || 115) / 100, Math.max(1, w / 340), Math.max(1, h / 300))); (box.closest('.stage') || box).style.setProperty('--z', zoom.toFixed(3)); box.dataset.fit = w / zoom < 640 ? 's' : w / zoom < 1080 ? 'm' : 'l'; const pr = q('fine').checked ? Math.max(1, Math.min(Math.max(sharp, Math.min(devicePixelRatio, 2)), Math.sqrt(MOST / (w * h)))) : 1; renderer.setPixelRatio(pr); renderer.setSize(w, h); composer.setPixelRatio(pr); composer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   q('play').onclick = toggle; q('back').onclick = () => seek(time - 5); q('fwd').onclick = () => seek(time + 5); range.oninput = () => seek(+range.value); q('fine').onchange = quality; q('cam').onchange = e => { camera(e.target.value); e.target.blur(); };
   q('prev').onclick = () => seek((goals.filter(e => e.rt - 5 < time - 1.5).pop()?.rt ?? 5) - 5); q('next').onclick = () => { const g = goals.find(e => e.rt - 5 > time + .5); if (g) seek(g.rt - 5); };
   q('len').oninput = e => { q('lenv').textContent = `${e.target.value} s`; }; 
@@ -425,6 +426,7 @@ export function createViewer(box, r, fr, f, me) {
   addEventListener('keydown', keys); addEventListener('keyup', swallow); addEventListener('keyup', lift); addEventListener('blur', drop);
   // Places on the small view of the Live page are kept apart from the full one.
   places = kept[inline ? 'small2' : 'spots'] ||= {}; panels = movable(box, { score: $('.hud', box), blue: $('.bars.lft', box), orange: $('.bars.r', box), threat: oddsBox, map: mapBox, gauge: card, ...menu.wins }, places, () => { q('msize').value = places.map_size || 132; save(); }, mapBox);
+  q('bsize').oninput = () => { kept.ball = +q('bsize').value; q('bsizev').textContent = `${kept.ball}%`; save(); };
   q('tsize').oninput = () => { kept.tags = +q('tsize').value; q('tsizev').textContent = `${kept.tags}%`; save(); };
   q('msize').value = places.map_size || 132; q('msize').oninput = () => panels.size(+q('msize').value); q('home').onclick = () => { panels.reset(); Object.values(menu.wins).filter(w => !w.hidden).forEach(w => tiles(w.dataset.win, w)); };
   const ro = new ResizeObserver(size); ro.observe(box); const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(box);

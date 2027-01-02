@@ -832,3 +832,40 @@ def test_matches_show_what_they_did_to_your_rank_and_where_else_they_are(world):
         lab.real_forget("9")
         assert (await member.get("/api/lab/library")).json()["mmr"] == {}
     run(go())
+
+
+def test_everyones_rank_comes_with_a_ranked_match_from_the_app(world):
+    e, lab, bridge, app, mid = world
+    a, x, here, gone = "a" * 32, "c" * 32, "D1" * 16, "E2" * 16
+    lab._save("9", mid, "B2", {"epoch": 6, "summary": "{}", "slim": "{}", "board": "{}", "rows": {}, "marks": {a: "3"}}, b"")
+    lab._save_own("9", "2", here, {"epoch": 7, "summary": "{}", "rows": {"2": json.dumps({"id": here})}}, b"")
+    e.set_meta("lab_role", ROLE)
+    bridge.held = {"2": [ROLE], "3": [ROLE]}
+    people = {"d" * 32: ["1" * 12, [15, 0, 999], [15, 1, 1008], True], a: ["2" * 12, None, [14, 2, 953], False], x: ["3" * 12, [14, 2, 963], [14, 2, 953], False]}
+
+    async def go():
+        member, other = await signed_in(app, "2"), await signed_in(app, "3")
+        head = {"Authorization": f"Bearer {lab.app_key('9', '2')}", "X-Portal": "1"}
+        async with client(app) as c:
+            send = lambda games, h=head: c.post("/api/lab/app/matchranks", json={"games": games}, headers=h)
+            assert (await send({here: people, gone: people})).json() == {"kept": [here]}                    # only matches they have here
+            assert (await send({here: people}, {**head, "Authorization": "Bearer nonsense"})).status_code == 401
+            two = {k: [*v[:3], True] for k, v in people.items()}
+            for bad in ({"<b>": people}, {here: {"steam:1": people[a]}}, {here: {a: ["2" * 12, None, [23, 0, 1], False]}}, {here: two}, {here: {f"{n:032x}": people[x] for n in range(9)}}):
+                assert (await send(bad)).status_code in (400, 409, 422)
+        got = (await member.get(f"/api/lab/ranks/{here}")).json()
+        assert got["discord:2"] == {"list": 1, "before": [15, 0, 999], "after": [15, 1, 1008]} and got["discord:3"]["after"] == [14, 2, 953] and got["guest:" + "3" * 12]["before"] == [14, 2, 963]
+        assert (await other.get(f"/api/lab/ranks/{here}")).json() == {}                                     # their own game stays theirs
+        assert (await client(app).get(f"/api/lab/ranks/{here}")).status_code == 401
+    run(go())
+
+
+def test_an_app_isnt_told_its_disconnected_while_the_bot_is_starting():
+    from types import SimpleNamespace
+
+    from inhouse.bot import Server
+    from inhouse.here import Unsure
+    for ready in (True, False):
+        b = SimpleNamespace(members={}, guild=None, client=SimpleNamespace(is_ready=lambda: ready))
+        with pytest.raises(Unsure):
+            run(Server.member(b, "2"))

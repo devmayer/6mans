@@ -25,7 +25,6 @@ function people(lib) {
   }
   return [...m.values()].map(r => ({ ...r, n: r.w.length + r.a.length })).filter(r => r.n > 1).sort((a, b) => b.n - a.n || b.last - a.last);
 }
-const half = (t, gs) => `<span><small>${t}</small><strong>${text(rec(gs))}</strong>${bar(rec(gs))}</span>`;
 
 /** ranks: only on your own PC, the last rank seen for each player. */
 export async function peoplePage(app, lib, current, ranks) {
@@ -34,11 +33,18 @@ export async function peoplePage(app, lib, current, ranks) {
   for (const g of lib.games) if (g.team != null) for (const t of [0, 1]) { const side = g.players.filter(p => p.team === t && known.has(p.id)).sort((a, b) => a.id < b.id ? -1 : 1);
     side.forEach((a, i) => side.slice(i + 1).forEach(b => { const k = `${a.id}\n${b.id}`, r = pairs.get(k) || { a, b, w: [], x: [] }; pairs.set(k, r); (t === g.team ? r.w : r.x).push(g); })); }
   const twos = [...pairs.values()].filter(r => r.w.length + r.x.length > 2).sort((a, b) => b.w.length + b.x.length - a.w.length - a.x.length).slice(0, 9);
-  const card = r => `<a class="pcardx" href="#/players/${encodeURIComponent(r.id)}"><span class="ph">${pic(d, r, 'lg')}<b>${esc(r.name)}</b></span><span class="halves">${half('Together', r.w)}${half('Against', r.a)}</span>${ranks?.card(r.id) || ''}<small>Last played ${day(r.last)}</small></a>`;
-  const draw = () => { const q = $('#pq').value.trim().toLowerCase(), list = all.filter(r => r.name.toLowerCase().includes(q)); $('#plist').innerHTML = `${list.length ? `<div class="pgrid">${list.slice(0, shown).map(card).join('')}</div>` : '<p class="muted">Nobody by that name.</p>'}${list.length > shown ? `<div class="row"><button id="pmore">Show more</button><span class="muted">${shown} of ${list.length}</span></div>` : ''}`; };
-  app.innerHTML = all.length ? `<div class="top"><div><h1>Players</h1><span class="muted">Everyone you've shared at least two games with. The numbers are your wins and losses.${ranks?.note ? ` ${ranks.note}` : ''}</span></div><input type="search" id="pq" placeholder="Find a player" aria-label="Find a player"></div><div id="plist" style="margin-top:16px"></div>
-    ${twos.length ? `<h2>Pairs</h2><p class="muted">Two people on your team together, or both against you, in three or more games.</p><div class="pgrid">${twos.map(r => `<div class="pcardx"><span class="ph">${pic(d, r.a)}${pic(d, r.b)}<b>${esc(r.a.name)} <em>+</em> ${esc(r.b.name)}</b></span><span class="halves">${half('With you', r.w)}${half('Against you', r.x)}</span></div>`).join('')}</div>` : ''}` : '<h1>Players</h1><div class="card empty">No repeat players yet. This fills up once you play someone twice.</div>';
-  if (!all.length) return; draw(); $('#pq').oninput = () => { shown = 24; draw(); }; app.onclick = e => { if (e.target.closest('#pmore')) { shown += 24; draw(); } };
+  const wr = gs => { const [w, l] = rec(gs); return w + l ? w / (w + l) : null; }, side = (t, gs) => { const r = rec(gs); return `<span class="pwl${gs.length ? '' : ' off'}"><small>${t}</small><b>${gs.length ? text(r) : 'None yet'}</b>${bar(r)}<em>${rate(r)}</em></span>`; };
+  const card = r => `<a class="pcardx" href="#/players/${encodeURIComponent(r.id)}"><span class="ph">${pic(d, r, 'lg')}<span><b>${esc(r.name)}</b><small>${r.n} games, last ${day(r.last)}</small></span></span>${side('With', r.w)}${side('Against', r.a)}${ranks?.card(r.id) || (ranks?.note ? '<span class="norank">No rank seen yet</span>' : '')}</a>`;
+  const SORT = { most: ['Most played', () => 0], with: ['Best with', (a, b) => wr(b.w) - wr(a.w), r => r.w.length > 2 && wr(r.w) != null], against: ['Hardest to beat', (a, b) => wr(a.a) - wr(b.a), r => r.a.length > 2 && wr(r.a) != null], last: ['Latest', (a, b) => b.last - a.last] }; let sort = 'most';
+  const top = k => all.filter(SORT[k][2]).sort(SORT[k][1])[0], run = all.filter(r => r.w.length > 2).map(r => [topRun(r.w), r]).sort((a, b) => b[0] - a[0])[0];
+  const star = (r, label, v) => r ? `<a class="star" href="#/players/${encodeURIComponent(r.id)}">${pic(d, r, 'lg')}<span><small>${label}</small><b>${esc(r.name)}</b></span><strong>${v(r)}</strong></a>` : '';
+  const stars = [star(all[0], 'Most games with you', r => r.n), star(top('with'), 'Best teammate', r => `${rate(rec(r.w))}`), star(top('against'), 'Hardest to beat', r => `${rate(rec(r.a))}`), run?.[0] > 1 ? star(run[1], 'Longest win streak with', () => run[0]) : ''].join('');
+  const draw = () => { const q = $('#pq').value.trim().toLowerCase(), [, by, fits] = SORT[sort], list = all.filter(r => r.name.toLowerCase().includes(q) && (!fits || fits(r))).sort(by); app.querySelectorAll('[data-sort]').forEach(b => { b.classList.toggle('on', b.dataset.sort === sort); b.setAttribute('aria-pressed', b.dataset.sort === sort); });
+    $('#plist').innerHTML = `${list.length ? `<div class="pgrid">${list.slice(0, shown).map(card).join('')}</div>` : `<p class="muted">${q ? 'Nobody by that name.' : 'This needs at least three games with the same player.'}</p>`}${list.length > shown ? `<div class="row"><button id="pmore">Show more</button><span class="muted">${shown} of ${list.length}</span></div>` : ''}`; };
+  app.innerHTML = all.length ? `<div class="top people"><h1>Players <small>${all.length}</small></h1><div class="seg" role="group" aria-label="Order">${Object.entries(SORT).map(([k, [t]]) => `<button data-sort="${k}">${t}</button>`).join('')}</div><input type="search" id="pq" placeholder="Find a player" aria-label="Find a player"></div>
+    <div class="stars">${stars}</div><div id="plist"></div>
+    ${twos.length ? `<h2>Pairs</h2><div class="pgrid">${twos.map(r => `<div class="pcardx"><span class="ph">${pic(d, r.a)}${pic(d, r.b)}<span><b>${esc(r.a.name)} <em>+</em> ${esc(r.b.name)}</b><small>${r.w.length + r.x.length} games</small></span></span>${side('With', r.w)}${side('Against', r.x)}</div>`).join('')}</div>` : ''}` : '<h1>Players</h1><div class="card empty">No repeat players yet. This fills up once you play someone twice.</div>';
+  if (!all.length) return; draw(); $('#pq').oninput = () => { shown = 24; draw(); }; app.onclick = e => { const b = e.target.closest('[data-sort]'); if (b) { sort = b.dataset.sort; shown = 24; draw(); } if (e.target.closest('#pmore')) { shown += 24; draw(); } };
 }
 
 /** The slanted scoreboard, tiles and match tables at the top of one player's page. */

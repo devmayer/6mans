@@ -103,6 +103,7 @@ class Lab:
             CREATE TABLE IF NOT EXISTS real(server TEXT, mark TEXT, data TEXT, PRIMARY KEY(server, mark));
             CREATE TABLE IF NOT EXISTS real_games(server TEXT, mark TEXT, guid TEXT, data TEXT, PRIMARY KEY(server, mark, guid));
             CREATE TABLE IF NOT EXISTS ball(server TEXT, guid TEXT, id TEXT, PRIMARY KEY(server, guid));
+            CREATE TABLE IF NOT EXISTS match_ranks(server TEXT, guid TEXT, data TEXT, PRIMARY KEY(server, guid));
             CREATE TABLE IF NOT EXISTS own(server TEXT, guid TEXT, user_id TEXT, epoch INTEGER, line BLOB, summary BLOB, frames BLOB,
                                            PRIMARY KEY(server, user_id, guid));
             CREATE TABLE IF NOT EXISTS shared(server TEXT, guid TEXT, user_id TEXT, how TEXT, PRIMARY KEY(server, user_id, guid));
@@ -633,6 +634,31 @@ class Lab:
         with self.db:
             self.db.execute("BEGIN")
             self.db.executemany("INSERT OR REPLACE INTO real_games VALUES(?,?,?,?)", [x for x in good if had.get((x[1], x[2])) != x[3]])
+
+    def set_match_ranks(self, server, uid, games):
+        """Everyone's rank in ranked matches this player sent, from their own match history.
+        games: {match: {fingerprint: (ID for a player nobody here knows, rank before or nothing, rank after, whether it's them)}}.
+        Only for matches they have here. Returns those matches."""
+        here, mine = dict(self.db.execute("SELECT mark, user_id FROM marks WHERE server=?", (server,))), self.places(server, uid)
+        good = {g: m for g, m in games.items() if g in mine}
+        rows = []
+        for g, m in good.items():
+            out = {}
+            for mark, (guest, before, after, me) in m.items():
+                rank = {"list": 1, "before": before, "after": after}
+                out[f"guest:{guest}"] = rank
+                if me or mark in here:
+                    out[f"discord:{uid if me else here[mark]}"] = rank
+            rows.append((server, g, json.dumps(out, separators=(",", ":"))))
+        with self.db:
+            self.db.execute("BEGIN")
+            self.db.executemany("INSERT OR REPLACE INTO match_ranks VALUES(?,?,?)", rows)
+            self.db.execute("DELETE FROM match_ranks WHERE server=? AND guid NOT IN (SELECT guid FROM games WHERE server=? UNION SELECT guid FROM own WHERE server=?)", (server, server, server))
+        return list(good)
+
+    def match_ranks(self, server, guid):
+        row = self.db.execute("SELECT data FROM match_ranks WHERE server=? AND guid=?", (server, guid)).fetchone()
+        return json.loads(row[0]) if row else {}
 
     def places(self, server, uid):
         """{match: its number here, or 0 for a game they added themselves}, for everything this player can open."""

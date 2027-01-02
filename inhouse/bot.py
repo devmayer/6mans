@@ -280,10 +280,10 @@ class Server(Members, Screenshots, Extras, Backups):
         cached = self.members.get(uid)
         if cached and cached[0] > time.monotonic():
             return cached[1]
-        if not self.guild and not self.client.is_ready():
-            raise Unsure  # the website starts a few seconds before the bot is connected
-        if not self.guild or not uid.isdigit():
+        if not uid.isdigit():
             return None
+        if not self.guild:  # the website starts before the bot has its server. "Not a member" would make every app think it was disconnected
+            raise Unsure
         try:
             m = await self.guild.fetch_member(int(uid))
             info = {"name": real_name(self.engine, m), "avatar": m.display_avatar.with_size(128).url, "staff": self.is_staff(m),

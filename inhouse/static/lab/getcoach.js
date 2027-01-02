@@ -46,7 +46,7 @@ export function getCoach(app, sub) {
     <section class="card" id="connectnow" hidden><h2>Send your replays automatically</h2></section>
     <div class="card hello"><div class="say">
         <div data-install><h2>Live stats while you play</h2><p>Boost, possession and tips, next to your game. This needs our free app, because a website can't see Rocket League.</p>
-          <div class="row">${PAUSED ? '<b class="tag gold">Coming soon</b><a class="btn main big" href="https://devmayer.github.io/replay-copilot/" target="_blank" rel="noopener">See the app on GitHub</a>' : `<a class="btn main big" href="${APP}" download="Replay Copilot.exe">Download for Windows</a>`}<a class="btn" href="/docs/app-guide">Setup guide with pictures</a></div>
+          <div class="row">${PAUSED ? '<span class="btn big soon">Coming soon</span><a class="btn main big" href="https://devmayer.github.io/replay-copilot/" target="_blank" rel="noopener">See the app on GitHub</a>' : `<a class="btn main big" href="${APP}" download="Replay Copilot.exe">Download for Windows</a>`}<a class="btn big" href="/docs/app-guide">Setup guide with pictures</a></div>
           <p class="muted have">Already have it? <button type="button" class="plain" data-have>Check if it's running</button> <span data-haveout role="status"></span></p></div>
         <div data-running hidden><h2 class="good">&#10003; Replay Copilot is running</h2><p>Open it to see your live stats.</p><div class="row"><a class="btn main big" href="${HERE}" target="_blank" rel="noopener">Open live stats</a></div></div>
         <p class="muted">Don't want an app? <a href="#/live/add"><u>Add games by hand</u></a>. Only live stats need it.</p></div>

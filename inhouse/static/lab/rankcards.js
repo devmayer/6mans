@@ -22,7 +22,7 @@ export async function cardRanks() {
   const all = await latest();
   return { note: Object.keys(all).length ? 'Ranks lag behind. Each card shows the last one seen, so it may have changed since.' : '', card: id => {
     const mine = Object.entries(SHORT).filter(([k]) => all[id]?.[k]); if (!mine.length) return '';
-    return `<span class="prank" data-tip="${BEHIND}">${mine.map(([k, t]) => { const r = all[id][k]; return `<span><small>${t}</small>${dot(r[0])}<em>${short(r[0])}</em> <b>${r[2]}${SITE ? ' MMR' : ''}</b></span>`; }).join('')}<small class="when">Last seen ${seen(Math.max(...mine.map(([k]) => all[id][k][3])))}. May have changed.</small></span>`;
+    return `<span class="prank" data-tip="Last seen ${seen(Math.max(...mine.map(([k]) => all[id][k][3])))}. May have changed since.">${mine.map(([k, t]) => { const r = all[id][k]; return `<span>${dot(r[0])}<small>${t}</small><em>${short(r[0])}</em> <b>${r[2]}</b></span>`; }).join('')}</span>`;
   } };
 }
 /** On one player's page. */

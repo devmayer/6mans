@@ -69,7 +69,7 @@ export function buildMenu(box, o) {
     ...(inline ? [] : [['meters', 'Boost meters']]), ['camera', 'Camera'], ['score', 'Scoreboard'], ...(inline ? [] : [['play', 'Playback']]), ['events', 'Event list'],
     ...(shots.length ? [['shots', 'Shot chart']] : []), ...(padRows ? [['pads', 'Boost pickups']] : []), ...(kicks ? [['kicks', 'Kickoffs']] : []), ...(lines.length ? [['player', 'Player stats'], ['team', 'Team stats']] : []),
   ];
-  const slider = (key, name, a, b, step, v, show) => `<label class="knob"><span>${name}</span><input type="range" data-c="${key}" min="${a}" max="${b}" step="${step}" value="${v}"><b data-c="${key}v">${show}</b></label>`, ui = kept.ui || 130;
+  const slider = (key, name, a, b, step, v, show) => `<label class="knob"><span>${name}</span><input type="range" data-c="${key}" min="${a}" max="${b}" step="${step}" value="${v}"><b data-c="${key}v">${show}</b></label>`, ui = kept.ui || 115;
   const SPEEDS = [.25, .5, 1, 1.5, 2, 4];
   box.insertAdjacentHTML('beforeend', `
     ${win('score', 'Scoreboard', `<table><thead><tr><th></th>${['G', 'A', 'SV', 'SH', 'Boost'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${byTeam.flat().map(c => `<tr data-row="${cars.indexOf(c)}"><td><i class="dot t${c.p.team}"></i>${esc(c.p.name)}</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody></table><p>Counted up to this moment in the replay.</p>`)}
@@ -81,15 +81,15 @@ export function buildMenu(box, o) {
     ${kicks ? win('kicks', 'Kickoffs', `<div class="list">${kicks}</div>`) : ''}
     ${lines.length ? win('player', 'Player stats', `<select data-pick-player aria-label="Player">${cars.map((c, i) => `<option value="${esc(c.p.id)}"${i === Math.max(0, mine) ? ' selected' : ''}>${esc(c.p.name)}</option>`).join('')}</select><div class="pairs"></div>`) + win('team', 'Team stats', `<div class="tl2 head"><b>Blue</b><span></span><b>Orange</b></div>${team()}`) : ''}
     <div role="navigation" class="vmenu" id="vmenu" aria-label="3D replay menu" hidden>
-      ${inline ? '' : '<h3>Actions</h3><div class="mlist" data-actions></div>'}
-      <h3>Sizes</h3><div class="sizes">${slider('uisize', 'Menus', 60, 200, 5, ui, `${ui}%`)}${slider('tsize', 'Name tags', 50, 300, 10, kept.tags || 100, `${kept.tags || 100}%`)}${slider('msize', 'Map', 90, 480, 2, 132, '')}${slider('len', 'Trails', 1, 10, 1, 2, '2 s')}<div class="pick row"><button type="button" data-c="home">Put everything back</button></div></div>
+      
+      <h3>Sizes</h3><div class="sizes">${slider('uisize', 'Menus', 60, 200, 5, ui, `${ui}%`)}${slider('bsize', 'Ball', 50, 200, 5, kept.ball || 100, `${kept.ball || 100}%`)}${slider('tsize', 'Name tags', 50, 300, 10, kept.tags || 100, `${kept.tags || 100}%`)}${slider('msize', 'Map', 90, 480, 2, 132, '')}${slider('len', 'Trails', 1, 10, 1, 2, '2 s')}<div class="pick row"><button type="button" data-c="home">Put everything back</button></div></div>
       ${inline ? `<h3>Windows</h3><div class="mlist">${W.map(([k, t]) => `<button data-open="${k}" aria-pressed="false">${t}</button>`).join('')}</div>` : ''}
       ${inline ? '' : `<h3>Timeline markers</h3><div class="chips">${K.filter(m => !m.slip).map(m => chip(`data-mark="${m.key}"`, m.name, on(`m_${m.key}`, m.on), m.list.length)).join('')}</div>
       ${K.some(m => m.slip) ? `<h3>Mistakes on the timeline</h3><div class="chips">${K.filter(m => m.slip).map(m => chip(`data-mark="${m.key}"`, m.name, on(`m_${m.key}`), m.list.length)).join('')}</div>` : ''}
       <h3>Timeline views</h3><div class="chips">${V.map(v => chip(`data-view="${v.key}"`, v.name, on(`v_${v.key}`, v.on))).join('')}</div>`}
       <h3>In the picture</h3><div class="chips">${[['names', 'Name tags', 1], ['boost', 'Boost in name tags', 1], ['plates', 'Players on top', kept.plates ?? 1], ...(fr.threat?.t.length ? [['chance', 'Threat meter', 1]] : []), ['map', 'Map', kept.map ?? 0], ['btrail', 'Ball trail', 1], ['path', 'Ball path ahead', 1], ['super', 'Supersonic trails', 1], ['ctrail', 'Car trails'], ['rings', 'Touch rings', 1], ['lines', 'Field thirds'], ['pads', 'Boost pads', 1], ['dust', 'Floating specks', 1], ['fine', 'High quality', 1]].map(([k, t, d]) => chip(`data-c="${k}"`, t, on(k, d))).join('')}</div>
     </div>
-    ${inline ? '' : `<div class="vtop" role="toolbar" aria-label="Windows">${W.map(([k, t]) => `<button data-open="${k}" aria-pressed="false" title="${t}">${icon(ICONS[k])}<span>${SHORT[k] || t}</span></button>`).join('')}</div>`}
+    ${inline ? '' : `<div class="vtop" role="toolbar" aria-label="Windows">${W.map(([k, t]) => `<button data-open="${k}" aria-pressed="false" title="${t}">${icon(ICONS[k])}<span>${SHORT[k] || t}</span></button>`).join('')}<div class="acts" data-actions></div></div>`}
     <button class="burger" data-c="menu" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="vmenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button>`);
 
   const pick = s => box.querySelector(s), menu = pick('.vmenu'), burger = pick('.burger'), lane = pick('.marks'), under = pick('.strips'), wins = { camera: pick('.campanel') };

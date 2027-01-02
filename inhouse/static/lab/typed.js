@@ -1,4 +1,4 @@
-// On 6mans: add replays of any game, or type the numbers in by hand. Typed-in games are only for you and never count in Stat leaders.
+// On 6mans: add replays of any game, or type the numbers in by hand. Typed-in games are only for you and never count in Leaders.
 import { $, esc, SITE, get, post } from './util.js';
 import { folderPicker, markSent } from './folder.js';
 
@@ -17,7 +17,7 @@ function uploader(box, open, current) {
   box.innerHTML = `<fieldset class="seen"><legend>Who can see it?</legend><label><input type="radio" name="seen" value="unlisted"><span><b>Unlisted</b><small>You, and people in the beta with the link</small></span></label><label><input type="radio" name="seen" value="public"><span><b>Public</b><small>Also listed in Everyone's games</small></span></label></fieldset>
     ${open.length ? `<label class="pick">Match<select id="which"><option value="">Work it out from the file</option>${open.map(m => `<option value="${m.id}">${esc(m.name)}, ${day(m.to || m.from)}</option>`).join('')}</select></label>` : ''}
     <label class="dropbox"><b>Choose replays</b><span>or drop them here, as many as you like</span><input type="file" accept=".replay" multiple></label><div class="folder"></div>
-    <details class="fold quietfold"><summary>Where are my replays, and where do they go?</summary><div><p>They're in Documents\\My Games\\Rocket League\\TAGame\\Demos. Press Save Replay in Rocket League after the game first.</p><ul><li><b>6mans matches</b> go to the right match by themselves and count in <a href="#/board"><u>Stat leaders</u></a>. Everyone in the beta can see them. Add them within a week.</li><li><b>Everything else</b> goes in My games, and your choice above decides who sees it. Those never change 6mans results, MMR or Stat leaders.</li></ul><p><a href="/docs/faq#who-can-see-the-games-i-add"><u>More about who can see your games</u></a></p></div></details><div id="sent" aria-live="polite"></div>`;
+    <details class="fold quietfold"><summary>Where are my replays, and where do they go?</summary><div><p>They're in Documents\\My Games\\Rocket League\\TAGame\\Demos. Press Save Replay in Rocket League after the game first.</p><ul><li><b>6mans matches</b> go to the right match by themselves and count in <a href="#/board"><u>Leaders</u></a>. Everyone in the beta can see them. Add them within a week.</li><li><b>Everything else</b> goes in My games, and your choice above decides who sees it. Those never change 6mans results, MMR or the 6mans leaders.</li></ul><p><a href="/docs/faq#who-can-see-the-games-i-add"><u>More about who can see your games</u></a></p></div></details><div id="sent" aria-live="polite"></div>`;
   let seen = 'unlisted'; try { if (localStorage.getItem('seen') === 'public') seen = 'public'; } catch { }
   box.querySelectorAll('[name=seen]').forEach(x => { x.checked = x.value === seen; x.onchange = () => { seen = x.value; try { localStorage.setItem('seen', seen); } catch { } }; });
   const input = box.querySelector('.dropbox [type=file]'), zone = box.querySelector('.dropbox'), out = box.querySelector('#sent');
@@ -57,7 +57,7 @@ function uploader(box, open, current) {
       if (left) { show(`Getting the 3D view and stats ready: ${s(left, 'game')} left. ${left > 5 ? 'A big batch can take an hour, so the site stays fast for everyone. ' : ''}You can leave this page.`); await nap(3000); if (!current()) return; }
     }
     show(''); if (touched.size || count.own) document.dispatchEvent(new Event('newgames'));
-    if (touched.size || count.own) out.insertAdjacentHTML('beforeend', `<div class="row">${count.own ? '<a class="btn main" href="#/">My games</a>' : ''}${[...touched.values()].map(m => `<a class="btn" href="#/groups/${m.id}">See ${esc(m.name)}</a>`).join('')}${touched.size ? '<a class="btn" href="#/board">Stat leaders</a>' : ''}</div>`);
+    if (touched.size || count.own) out.insertAdjacentHTML('beforeend', `<div class="row">${count.own ? '<a class="btn main" href="#/">My games</a>' : ''}${[...touched.values()].map(m => `<a class="btn" href="#/groups/${m.id}">See ${esc(m.name)}</a>`).join('')}${touched.size ? '<a class="btn" href="#/board">Leaders</a>' : ''}</div>`);
   };
   input.onchange = () => send(input.files); folderPicker(box.querySelector('.folder'), send);
   zone.ondragover = e => { e.preventDefault(); zone.classList.add('over'); }; zone.ondragleave = () => zone.classList.remove('over');
@@ -70,7 +70,7 @@ export async function typedPanel(app) {
   let [games, open] = await Promise.all(['/api/typed', '/api/open'].map(async u => (await get(u)).json())); if (!current()) return;
   const num = (k, t) => `<label>${t}<input type="number" inputmode="numeric" name="${k}" min="0" max="99" step="1" required placeholder="0"></label>`;
   app.innerHTML = `<section class="card up" id="up"></section>
-    <details class="fold"><summary>No replay? Type it in</summary><div><form class="typed" id="typed"><p class="muted">Copy it from the final scoreboard. This is only a private note for you.</p><p><b>It doesn't count.</b> Stat leaders and My stats only use uploaded replays.</p>
+    <details class="fold"><summary>No replay? Type it in</summary><div><form class="typed" id="typed"><p class="muted">Copy it from the final scoreboard. This is only a private note for you.</p><p><b>It doesn't count.</b> Leaders and My stats only use uploaded replays.</p>
       <div class="fields"><label>Team size<select name="size"><option value="1">1v1</option><option value="2">2v2</option><option value="3" selected>3v3</option></select></label>${num('us', 'Your team')}${num('them', 'Their team')}</div>
       <div class="fields">${LINE.map(([k, t]) => num(k, `Your ${t.toLowerCase()}`)).join('')}</div>
       <div class="row"><button class="main">Save</button><span class="bad" id="wrong" role="alert"></span></div></form></div></details><div id="mine" aria-live="polite"></div>`;

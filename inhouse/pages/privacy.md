@@ -20,6 +20,7 @@ What the bot and this website keep about you, who can see it, and what they don'
 | The same movements with no names or IDs, for the newest 1,500 games | To keep training the goal and shot estimates in Replay Copilot |
 | If you connect the Replay Copilot app: a fingerprint of its key, until you disconnect it | So the app can send your private-match replays here |
 | Your Rocket League rank in 1v1, 2v2 and 3v3 when it was last seen, and a fingerprint of the account it belongs to, and the same before and after ranked matches you added | To show it next to your rank here, and what each match changed. The fingerprint comes from replays and is used instead of your account ID. Only if staff turn this on |
+| Everyone's rank before and after a ranked match you sent from the Replay Copilot app, if you connected Epic there | To show the ranks next to that match. Players come as fingerprints, never account IDs. It goes when the match does |
 | Links to matches that are public on ballchasing.com | To open the same match there |
 | That you joined the Replay Copilot beta, and when | To show it to you. It's removed when you leave |
 | Games you type in yourself in Replay Copilot, up to your last 200 | To show you your own averages. You can remove them there |
@@ -47,7 +48,7 @@ The app uploads to ballchasing straight from your PC. When a game is public in b
 
 ## If you connect Epic in the app
 
-Versions of the Replay Copilot app that fetch your recent replays directly from Epic ask you to sign in to Epic for that. You pick what uploads to 6mans.com and ballchasing. It's optional and off until you turn it on. You sign in on Epic's website, so neither the app nor this site sees your password. The sign-in is saved encrypted on your PC, locked to your Windows account, and is never sent here. We only get the replays you pick.
+Versions of the Replay Copilot app that fetch your recent replays directly from Epic ask you to sign in to Epic for that. You pick what uploads to 6mans.com and ballchasing. It's optional and off until you turn it on. You sign in on Epic's website, so neither the app nor this site sees your password. The sign-in is saved encrypted on your PC, locked to your Windows account, and is never sent here. We only get the replays you pick and, for ranked matches, the rank each player in them had before and after. Account IDs are turned into fingerprints on your PC first.
 
 ## If you pick a replay folder on the website
 
@@ -69,6 +70,7 @@ This is unofficial and not supported by Epic or Rocket League. The code was take
 | Your Rocket League rank | Members of the bot's home server |
 | Replay Copilot example games. They show invented names, and none of them come from the server | Anyone signed in to the bot's home server |
 | Replay Copilot: other games you add yourself, such as ranked and casual | You choose for each game: only you, people in the beta who have the link (unlisted), or everyone in the beta (public). Shared games show your name, the players' in-game names and everyone's stats. Ranked games the Replay Copilot app sends start as only you, until you pick something else in the app or on the Live match page |
+| Players' ranks in a ranked match somebody sent from the app | Whoever can open that match |
 | Replay Copilot's ranked leaderboard: how many ranked games you've added, and your stats in them | People in the beta. Only games you made public count |
 | Replay Copilot: 6mans games in 3D, everyone's detailed stats from them, and analysis of your own games | People who joined the beta. Staff decide who can: staff only, one role, or everyone in the bot's home server |
 | The Replay Copilot log channel in our Discord: who added a 6mans or public game, and its score. Unlisted and private games are only counted, without names. If an upload fails, the reason is posted there too | Whoever can see that channel |

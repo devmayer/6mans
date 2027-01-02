@@ -23,7 +23,7 @@ from weakref import WeakKeyDictionary
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import ClientDisconnect
 
@@ -134,6 +134,18 @@ class ShareIn(BaseModel):
 
 Match = Annotated[str, Field(pattern=r"^[0-9A-F]{32}$")]
 Rank = tuple[Annotated[int, Field(ge=0, le=22)], Annotated[int, Field(ge=0, le=3)], Annotated[int, Field(ge=-1000, le=5000)]]
+
+
+class MatchRanksIn(BaseModel):
+    """Everyone's rank in ranked matches: {match: {fingerprint: (their ID here if nobody knows them, rank before, rank after, whether it's the sender)}}."""
+    games: dict[Match, dict[Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")], tuple[Annotated[str, Field(pattern=r"^[0-9a-f]{12}$")], Rank | None, Rank, bool]]] = Field(max_length=20)
+
+    @field_validator("games")
+    @classmethod
+    def small(cls, games):
+        if any(len(p) > 8 or sum(x[3] for x in p.values()) > 1 for p in games.values()):
+            raise ValueError("A match has at most 8 players, and one of them is you")
+        return games
 
 
 class RealIn(BaseModel):
@@ -822,6 +834,18 @@ def create_app(main_engine, main_bridge, settings, demo=None, servers=None, box=
             lab.set_real_games(about()["id"], body.games)
             lab.set_ball(about()["id"], body.ball)
             return {"kept": lab.set_real(about()["id"], body.ranks)}
+
+        @app.post("/api/lab/app/matchranks")
+        async def lab_match_ranks(request: Request, body: MatchRanksIn):
+            """From the app, next to a ranked replay. Opens to whoever can open the match."""
+            user = await app_user(request)
+            return {"kept": lab.set_match_ranks(about()["id"], user["id"], body.games)}
+
+        @app.get("/api/lab/ranks/{guid}")
+        async def lab_ranks_of(request: Request, guid: str):
+            user = await lab_user(request)
+            guid = guid.upper()
+            return lab.match_ranks(about()["id"], guid) if lab.game(*asked(), guid, "summary", user["id"]) else {}
 
         @app.get("/api/lab/ranks")
         async def lab_real(request: Request):

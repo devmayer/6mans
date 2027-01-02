@@ -1,18 +1,20 @@
 // In Replay Copilot: where new replays go by themselves. 6mans.com and ballchasing are switched on separately.
+// The page shows what was sent. Who can see it, and disconnecting, are in the Settings panel.
 import { esc, get, send } from './util.js';
 import { icon } from './icons.js';
+import { EPIC } from './epicmark.js';
+import { opens } from './picker.js';
 
 const WHO = [['private', 'Only me'], ['unlisted', 'Anyone with the link'], ['public', 'Everyone']];
 const pick = who => `<label>Who can see them on ballchasing <select data-who>${WHO.map(([v, t]) => `<option value="${v}"${v === who ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const SEEN = [['me', 'Only me'], ['unlisted', 'Unlisted: people in the beta with the link'], ['public', "Public: in Everyone's games"]];
-const list = p => `${p.problem ? `<p class="bad" role="status">${esc(p.problem)}</p>` : ''}${p.sent.map(x => `<div class="finding"><span class="light ${x.state === 'sent' ? 'ok' : 'warn'}">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><u>${esc(x.text)}</u></a>` : esc(x.text)}</span><span class="muted">${new Date(x.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>`).join('') || '<p class="muted">Nothing sent yet.</p>'}`;
+const list = (p, place) => `${p.problem ? `<p class="bad" role="status">${esc(p.problem)}</p>` : ''}${p.sent.map(x => `<div class="finding"><span class="light ${x.state === 'sent' ? 'ok' : 'warn'}">${esc(x.text)}</span>${x.url ? opens(x.url, place) : ''}<span class="muted">${new Date(x.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div>`).join('') || '<p class="muted">Nothing sent yet.</p>'}`;
 
 export function replayCard(box) {
-  let seen = '', asking = false; const open = new Set();
+  let seen = '', asking = false;
   const on = (k, f) => { const b = box.querySelector(k); if (b) b.onclick = async () => { b.disabled = true; try { await f(); } catch (x) { b.disabled = false; const p = box.querySelector('[role=alert]'); if (p) p.textContent = x.message; } }; };
   const back = () => { asking = false; seen = ''; return look(); };
   const head = (k, name, p) => `<div class="dh"><h3>${k === 'ball' ? icon('ball') : '<img src="/lab.svg" alt="" width="20" height="20">'}${name}</h3>${p.name ? `<span class="light ${p.problem ? 'warn' : 'ok'}">${p.problem ? 'Needs a look' : 'On'}</span>` : ''}</div>`;
-  const more = k => `<details class="foldup" data-more="${k}"${open.has(k) ? ' open' : ''}><summary>Settings</summary><div>`;
   async function link() {
     const key = /^#connect=([\w-]+)$/.exec(location.hash)?.[1]; if (!key) return;
     history.replaceState(null, '', location.pathname); asking = true;
@@ -35,17 +37,26 @@ export function replayCard(box) {
     if (asking || document.hidden) return;
     try {
       const r = await (await get('/api/replays')).json(), now = JSON.stringify(r) + !!document.body.dataset.step; if (now === seen || asking || box.contains(document.activeElement) && document.activeElement.matches('select')) return; seen = now;
-      // What was skipped stays off the normal page. The Setup button brings it back.
+      // What was skipped stays off the normal page. It's in Settings.
       const all = !!document.body.dataset.step, show = ['site', 'ball'].filter(w => all || r[w].name), cards = {
-        site: () => `<div class="card">${head('six', '6mans.com', r.site)}${r.site.name ? `<p class="muted">Private${r.site.ranked ? ' and ranked' : ''} matches, as ${esc(r.site.name)}</p>${list(r.site)}${more('site')}<label class="row"><input type="checkbox" data-ranked${r.site.ranked ? ' checked' : ''}> Send ranked matches too</label><label>Who can see your ranked matches <select data-seen>${SEEN.map(([v, t]) => `<option value="${v}"${v === r.site.how ? ' selected' : ''}>${t}</option>`).join('')}</select></label><p class="muted">This is for matches sent from now on. 6mans matches are always listed. Keep the app open while you play, so it can tell ranked from casual.</p><button data-off>Disconnect</button></div></details>` : `<p>Adds private matches to the right 6mans match, and ranked matches to My games. You pick who can see those.</p><a class="btn main" href="${esc(r.url)}/lab#/live/connect" target="_blank" rel="noopener">Connect on 6mans.com</a>`}</div>`,
-        ball: () => `<div class="card">${head('ball', 'ballchasing', r.ball)}${r.ball.name ? `<p class="muted">Every match you save, as ${esc(r.ball.name)}</p>${list(r.ball)}${more('ball')}${pick(r.ball.who)}<button data-balloff>Disconnect</button></div></details>` : '<p>Uploads every match you save to your own ballchasing account.</p><button class="main" data-ball>Connect ballchasing</button>'}</div>` };
-      box.innerHTML = !show.length ? '' : `<div class="dh"><h2>${icon('send')}Send my replays</h2></div><p class="muted">Press Save Replay after a match, and the app does the rest. Your files stay on your PC too.</p><div class="grid${show.length > 1 ? ' two' : ''}">${show.map(w => cards[w]()).join('')}</div><span class="bad" role="alert"></span>`;
-      box.querySelectorAll('details[data-more]').forEach(d => d.ontoggle = () => open[d.open ? 'add' : 'delete'](d.dataset.more));
-      on('[data-off]', async () => { await send('disconnect', {}); await look(); }); on('[data-balloff]', async () => { await send('ball/off', {}); await look(); }); on('[data-ball]', async () => key());
-      const rk = box.querySelector('[data-ranked]'); if (rk) rk.onchange = () => send(rk.checked ? 'ranked' : 'ranked/off', {}).then(look, () => {});
-      const sn = box.querySelector('[data-seen]'); if (sn) sn.onchange = async () => { const v = sn.value; sn.blur(); try { await send('site/who', { who: v }); } catch (x) { box.querySelector('[role=alert]').textContent = x.message; sn.value = r.site.how; } seen = ''; };
-      const who = box.querySelector('[data-who]'); if (who) who.onchange = () => { send('ball/who', { who: who.value }).catch(() => {}); who.blur(); };
+        site: () => `<div class="card">${head('six', '6mans.com', r.site)}${r.site.name ? `<p class="muted">Private${r.site.ranked ? ' and ranked' : ''} matches, as ${esc(r.site.name)}</p>${list(r.site, '6mans.com')}` : `<p>Adds private matches to the right 6mans match, and ranked matches to My games. You pick who can see those.</p><a class="btn main" href="${esc(r.url)}/lab#/live/connect" target="_blank" rel="noopener">Connect on 6mans.com</a>`}</div>`,
+        ball: () => `<div class="card">${head('ball', 'ballchasing', r.ball)}${r.ball.name ? `<p class="muted">Every match you save, as ${esc(r.ball.name)}</p>${list(r.ball, 'ballchasing')}` : '<p>Uploads every match you save to your own ballchasing account.</p><button class="main" data-ball>Connect ballchasing</button>'}</div>` };
+      box.innerHTML = !show.length ? '' : `<div class="dh"><h2>${icon('check')}Sent lately</h2></div><div class="grid${show.length > 1 ? ' two' : ''}">${show.map(w => cards[w]()).join('')}</div><span class="bad" role="alert"></span>`;
+      on('[data-ball]', async () => key());
     } catch { /* the app was closed: the light at the top says so */ }
   }
   addEventListener('hashchange', link); addEventListener('setup-step', look); link(); look(); setInterval(look, 3000);
+  return { ball: key };
+}
+
+/** The same places in the Settings panel: what goes there, who sees it, and connecting or disconnecting. */
+export async function places(box, ask) {
+  const [r, p] = await Promise.all(['replays', 'picker'].map(async x => (await get(`/api/${x}`)).json())), again = () => places(box, ask);
+  const row = (mark, name, who, body, button) => `<section class="place"><div class="dh"><h3>${mark}${name}</h3>${button}</div>${who ? `<p class="muted">Connected as ${esc(who)}</p>` : ''}${body}</section>`, six = '<img src="/lab.svg" alt="" width="20" height="20">';
+  box.innerHTML = row(six, '6mans.com', r.site.name, r.site.name ? `<label class="row"><input type="checkbox" data-ranked${r.site.ranked ? ' checked' : ''}> Send ranked matches too</label><label>Who can see ranked matches <select data-seen>${SEEN.map(([v, t]) => `<option value="${v}"${v === r.site.how ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : '', r.site.name ? '<button data-off="disconnect">Disconnect</button>' : `<a class="btn main" href="${esc(r.url)}/lab#/live/connect" target="_blank" rel="noopener">Connect</a>`)
+    + row(icon('ball'), 'ballchasing', r.ball.name, r.ball.name ? pick(r.ball.who) : '', r.ball.name ? '<button data-off="ball/off">Disconnect</button>' : '<button class="main" data-ask="ball">Connect</button>')
+    + row(EPIC, 'Epic Games', '', `<p class="muted">${p.on ? 'Connected. ' : ''}Gets matches you didn't save.</p>`, p.on ? '<button data-epic>Disconnect</button>' : '<button class="main" data-ask="epic">Connect</button>') + '<span class="bad" role="alert"></span>';
+  const say = e => { box.querySelector('[role=alert]').textContent = e.message; }, on = (k, f) => box.querySelectorAll(k).forEach(b => { b[b.matches('button') ? 'onclick' : 'onchange'] = () => f(b).catch(e => { say(e); }); });
+  on('[data-off]', async b => { await send(b.dataset.off, {}); await again(); }); on('[data-epic]', async () => { await send('picker', { do: 'off' }); await again(); }); on('[data-ask]', async b => ask(b.dataset.ask));
+  on('[data-ranked]', b => send(b.checked ? 'ranked' : 'ranked/off', {})); on('[data-seen]', b => send('site/who', { who: b.value })); on('[data-who]', b => send('ball/who', { who: b.value }));
 }

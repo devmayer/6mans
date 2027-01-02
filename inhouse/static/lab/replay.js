@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { placeLinks } from './rankcards.js';
 import { chaosPads, pickOnce } from './chaos.js';
 import { reel } from './reel.js';
@@ -153,7 +154,7 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
   <div class="top"><div><h1 class="${won == null ? '' : won ? 'win' : 'loss'}" id="headline">${headline}${r.overtime ? ' in overtime' : ''}${r.forfeit ? ' by forfeit' : ''}</h1>${swingTag(r, ps.find(p => p.id === me)?.team)}${ps.filter(p => p.s.psychos).map(p => `<span class="tag gold" data-tip="Off their own backboard and the length of the field">Psycho by ${p.id === me ? 'you' : esc(p.name)}</span>`).join('')} <span class="muted">${esc(r.playlist)} · ${esc(place(r.map))} · ${new Date(r.epoch * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · ${clock(r.duration)} played</span><div class="title"><span id="onball">${placeLinks({ ball: r.ballchasing?.id, six: r.six }, 'btn')}</span>${SITE ? `${r.site ? SITE.example ? esc(r.title) : `<a class="btn" href="/match/${r.site}">Open 6mans match #${r.site}</a>` : '<span class="muted" id="whosees"></span>'}<span id="rtitle" hidden></span>` : `${r.title ? 'Saved as: ' : ''}<span id="rtitle">${esc(r.title)}</span>`}</div></div>
     <details class="more"><summary class="btn">More</summary><div>${SITE ? `${r.site ? '<button id="share">Copy link to this moment</button>' : ''}<button id="csv">Export CSV</button>${r.site || SITE.example ? '' : '<span id="mine" hidden><label>Who can see this game<select id="how"><option value="me">Only you</option><option value="unlisted">Unlisted: people with the link</option><option value="public">Public: in Everyone\'s games</option></select></label><button id="link">Copy link</button><button id="gone">Remove this game</button></span>'}` : `<button id="rename">Rename</button><a class="btn" href="/api/replay/${esc(r.id)}/file" download="${esc(r.id)}.replay">Download replay</a><button id="csv">Export CSV</button><button id="bc">Upload to ballchasing</button><button id="remove">Remove from library</button>`}</div></details></div><p class="muted" id="shared" role="status"></p>
   <div id="bcbox"></div>
-  <div class="panel" data-panel="match">${boards}<p class="muted">Click a player to follow them in the 3D replay.</p>${quick}<h2>Team against team</h2>${duel(ps)}${SITE || id.startsWith('live-') ? '' : '<div id="ranks"></div><div id="pnotes"></div>'}
+  <div class="panel" data-panel="match">${boards}<p class="muted">Click a player to follow them in the 3D replay.</p>${quick}<h2>Team against team</h2>${duel(ps)}${id.startsWith('live-') ? '' : '<div id="ranks"></div>'}${SITE || id.startsWith('live-') ? '' : '<div id="pnotes"></div>'}
   <h2>Who did what, and when</h2>${timeline(r, ps)}
   <div class="card" style="margin-top:16px"><div class="dh"><h3>Who had the edge</h3><div class="seg" id="stripseg"><button data-strip="boost">Boost</button><button data-strip="speed">Speed</button><button data-strip="back">Players back</button></div></div><div id="strips"></div></div>
   ${mineH ? `<h2>What to change from this match</h2><div class="card">${mineH}</div>` : ''}
@@ -215,14 +216,16 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
   try { viewer = createViewer($('#view'), r, fr, f, me); } catch (e) { $('#view').innerHTML = /webgl/i.test(e.message)
     ? '<div class="empty"><p><b>3D is turned off in this browser right now.</b></p><p>Restart the browser to bring it back, or check that "Use graphics acceleration" is on in its settings. All the stats for this game still work.</p></div>'
     : `<div class="empty">The 3D view could not start: ${esc(e.message)}</div>`; }
-  if (viewer) viewer.actions.innerHTML = `<a href="#/">${SITE ? 'Open another game' : 'Load a replay'}</a><button id="reel">Play highlights</button><button id="mstats">Match stats</button>${$('#share') ? '<button id="mshare">Copy link to this moment</button>' : ''}`;
-  stage.insertAdjacentHTML('beforeend', `<button id="stats" aria-expanded="${!$('#drawer').hidden}" aria-controls="drawer" aria-label="Stats"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Stats</span></button>`);
+  if (viewer) viewer.actions.innerHTML = `<button id="reel">${icon('play')}<span>Highlights</span></button>${$('#share') ? `<button id="mshare" title="Copy a link to this moment">${icon('link')}<span>Copy link</span></button>` : ''}`;
+  // Next to the other buttons in the top row, so nothing takes width away from the picture. Without a 3D view there is no row, and the stats are open anyway.
+  (viewer ? viewer.actions : stage).insertAdjacentHTML('beforeend', `<button id="stats" aria-expanded="${!$('#drawer').hidden}" aria-controls="drawer" aria-label="Stats"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Stats</span></button>`);
+  widen($('#drawer'), stage);
   $('#stats').onclick = () => drawer($('#drawer').hidden); $('#dclose').onclick = () => { drawer(false); $('#stats').focus(); };
-  if (viewer) $('#mstats').onclick = () => drawer($('#drawer').hidden);
   if (SITE && !SITE.example) readJson(`/api/ball/${encodeURIComponent(r.id)}`).then(x => { if ($('#onball')) $('#onball').innerHTML = placeLinks({ ball: x.id }, 'btn'); }).catch(() => {});
-  if ($('#ranks')) import('./ranks.js').then(m => m.matchRanks($('#ranks'), r, ps, me));
+  if ($('#ranks') && SITE && !SITE.example) readJson(`/api/ranks/${encodeURIComponent(r.id)}`).then(x => { if ($('#ranks') && Object.keys(x).length) import('./matchranks.js').then(m => m.matchRanks($('#ranks'), { ...r, ranks: x }, ps, me)); }).catch(() => {});
+  else if ($('#ranks') && !SITE) import('./matchranks.js').then(m => m.matchRanks($('#ranks'), r, ps, me));
   if ($('#pnotes')) import('./notes.js').then(m => m.matchNotes($('#pnotes'), ps, me));
-  const show3d = viewer && reel($('#view'), viewer, r, fr.players, on => { const b = $('#reel'); if (b) b.textContent = on ? 'Stop highlights' : 'Play highlights'; });
+  const show3d = viewer && reel($('#view'), viewer, r, fr.players, on => { const b = $('#reel'); if (b) b.lastChild.textContent = on ? 'Stop' : 'Highlights'; });
   if (show3d?.count) { $('#reel').title = `Plays ${show3d.count} goals, big saves and best hits`; $('#reel').onclick = () => { show3d.start(); viewer.menu(false); }; } else if ($('#reel')) $('#reel').hidden = true;
   if ($('#mine')) get(`/api/own/${r.id}`).then(x => x.json()).then(x => {
     const seen = h => { const w = $('#whosees'); if (w) w.textContent = { me: 'Only you can see this game', unlisted: 'Unlisted: opens with the link', public: "Public: in Everyone's games" }[h]; };
@@ -237,7 +240,7 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
     b.disabled = true; try { await send(`own/${r.id}/remove`, {}); await changed(); location.hash = '#/'; } catch (x) { b.disabled = false; $('#shared').textContent = x.message; }
   };
   if ($('#share')) $('#share').onclick = async () => { $('.more', app).open = false; const link = `${location.origin}/lab#/replay/${r.id}/${((viewer?.time || 0) + 4).toFixed(1)}`; try { await navigator.clipboard.writeText(link); $('#shared').textContent = 'Copied. It opens at this second, for anyone with access.'; } catch { $('#shared').textContent = link; } };
-  if ($('#mshare')) $('#mshare').onclick = async e => { const b = e.currentTarget; await $('#share').onclick(); b.textContent = $('#shared').textContent.startsWith('Copied') ? 'Link copied' : 'Could not copy, the link is in Match stats'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy link to this moment'; }, 2500); };
+  if ($('#mshare')) $('#mshare').onclick = async e => { const b = e.currentTarget.lastChild; await $('#share').onclick(); b.textContent = $('#shared').textContent.startsWith('Copied') ? 'Copied' : 'See Stats'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy link'; }, 2500); };
   const watchAt = (t, follow) => { if (!viewer) return; if (follow && mine) viewer.camera(String(fr.players.indexOf(me))); viewer.seek(Math.max(0, t), true); reveal(); };
   const strips = kind => { app.querySelectorAll('[data-strip]').forEach(b => { b.classList.toggle('on', b.dataset.strip === kind); b.setAttribute('aria-pressed', b.dataset.strip === kind); }); edge($('#strips'), kind, r, fr, ps, me); };
   strips('boost');
@@ -287,4 +290,16 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
     if (seek && viewer) { viewer.seek(+seek.dataset.seek - 5, true); if (seek.closest('.drawer')) reveal(); }
   };
   return () => { watchHead.disconnect(); document.body.classList.remove('watching'); show3d?.stop(); viewer?.dispose(); };
+}
+
+/** The left edge of the stats can be dragged. The 3D view beside them takes the rest, and the width is kept for next time. */
+function widen(box, stage) {
+  const LEAST = 340, VIEW = 320, bar = document.createElement('div'), most = () => Math.max(LEAST, stage.clientWidth - VIEW);
+  Object.assign(bar, { className: 'wider', tabIndex: 0 }); for (const [k, v] of [['role', 'separator'], ['aria-orientation', 'vertical'], ['aria-label', 'Width of the stats'], ['data-tip', 'Drag to resize. Double-click to reset.']]) bar.setAttribute(k, v); box.prepend(bar);
+  const set = (w, keep) => { if (w) { w = Math.round(Math.min(most(), Math.max(LEAST, w))); stage.style.setProperty('--dw', `${w}px`); bar.setAttribute('aria-valuenow', w); } else stage.style.removeProperty('--dw'); if (keep) try { w ? localStorage.setItem('statswidth', w) : localStorage.removeItem('statswidth'); } catch { /* it just isn't kept */ } };
+  try { set(+localStorage.getItem('statswidth') || 0); } catch { /* the usual width */ }
+  bar.onpointerdown = e => { if (e.button) return; e.preventDefault(); bar.setPointerCapture(e.pointerId); stage.classList.add('widening'); const from = e.clientX, was = box.offsetWidth; let w = 0;
+    bar.onpointermove = m => set(w = was + from - m.clientX); bar.onlostpointercapture = () => { bar.onpointermove = bar.onlostpointercapture = null; stage.classList.remove('widening'); if (w) set(w, true); }; };
+  bar.ondblclick = () => set(0, true);
+  bar.onkeydown = e => { const by = { ArrowLeft: 40, ArrowRight: -40 }[e.key]; if (by) { e.preventDefault(); e.stopPropagation(); set(box.offsetWidth + by, true); } };
 }
