@@ -40,6 +40,8 @@ const D = {
   cube: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',
+  undo: '<path d="M8 4L3.500 8.500 8 13M4 8.500h10.500a5.500 5.500 0 0 1 0 11H9"/>',
+  redo: '<path d="M16 4l4.500 4.500L16 13M20 8.500H9.500a5.500 5.500 0 0 0 0 11H15"/>',
   hide: '<path d="M4 4l16 16M9 6a9 9 0 0 1 3-.5c6 0 9.500 6.500 9.500 6.500a16 16 0 0 1-3 3.700M6 8a16 16 0 0 0-3.500 4S6 18.500 12 18.500a9 9 0 0 0 3.500-.7"/>',
   leave: '<path d="M10 4H4v16h6M9 12h11M16 8l4 4-4 4"/>',
   enter: '<path d="M14 4h6v16h-6M4 12h11M11 8l4 4-4 4"/>',
@@ -64,7 +66,7 @@ const SAYS = [
   [/^(pick|focus|see the moments)/, 'target'], [/^(play(?!er)|watch|highlights|open live)/, 'play'], [/^pause/, 'pause'], [/^connect/, 'plug'], [/^(back|older|previous|‹)/, 'left'], [/^(newer|next|start$|go to|continue|›)/, 'right'],
   [/^(live match|stats api)/, 'live'], [/^(transcript|read transcript|log$|match history|matches|all matches|problems)/, 'log'], [/^(match page|full match|open|details|see the match|see the app|whole series)/, 'out'],
   [/^(leaderboard|stat leaders|season)/, 'trophy'], [/(compare|replays with them)/, 'people'], [/^(start new season|rematch|run it|swap|replace)/, 'swap'], [/^(check|refresh|try again|reload|put panels back)/, 'again'],
-  [/(stats|totals|activity)$/, 'chart'], [/^(what to work on|hire the)/, 'target'], [/^(edit|rename)/, 'edit'], [/^(settings|options|preview|show display)/, 'sliders'], [/^show/, 'eye'], [/^(hide|fold)/, 'hide'],
+  [/(stats|totals|activity)$/, 'chart'], [/^(what to work on|hire the)/, 'target'], [/^(edit|rename)/, 'edit'], [/^(settings|options|preview|show display)/, 'sliders'], [/^show/, 'eye'], [/^(hide|fold)/, 'hide'], [/^undo/, 'undo'], [/^redo/, 'redo'],
   [/^(how it works|about|help|setup guide|contact)/, 'help'], [/^notify/, 'bell'], [/^lock/, 'lock'], [/^unlock/, 'unlock'], [/^ban/, 'ban'], [/^(sound|volume)/, 'sound'], [/^(camera)/, 'camera'], [/^(search|find|look)/, 'find'],
   [/^work it out/, 'math'], [/^(full screen|real size)/, 'full'], [/(profile|6mans page)$/, 'person'], [/^(all sessions|sessions)/, 'clock'], [/^turn it on/, 'power'], [/^(instagram|message)/, 'chat'], [/3d/, 'cube'],
 ];

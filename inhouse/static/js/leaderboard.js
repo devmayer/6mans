@@ -60,11 +60,11 @@ function leaderboardPage(d) {
   const head = k => h`<th class="n" aria-sort="${sort.key === k ? (sort.down ? "descending" : "ascending") : "none"}"><button type="button" data-act="sort" data-arg="${k}"${about(k)}>${STATS[k][0]}${sort.key === k ? (sort.down ? " ↓" : " ↑") : ""}</button></th>`;
   const row = p => { const open = !manage && page.open === p.id, picked = manage && page.picked.has(p.id); return h`<tr class="line ${picked ? "picked" : ""} ${S.me && p.id === S.me.id ? "me" : ""}" data-row="${p.id}" data-act="open" data-arg="${p.id}"><td><span class="place p${p.position}">#${p.position}</span></td><td>${who(p, "", d.queue.config ? d.queue.config.team_size : d.queue.team_size)}</td>${on.map(k => h`<td class="n"${k === "day" && p.day.points.length ? h` data-act="day" data-arg="${p.id}"` : ""}>${(STATS[k][2] || STATS[k][1])(p)}</td>`)}<td class="n">${manage ? h`<input type="checkbox" data-act="open" data-arg="${p.id}" aria-label="Select ${p.name}" ${picked ? new Safe("checked") : ""}>` : h`<button type="button" class="more" data-act="open" data-arg="${p.id}" aria-expanded="${open}" aria-label="Details for ${p.name}">${open ? "▴" : "▾"}</button>`}</td></tr>
     ${open ? h`<tr class="detail"><td colspan="${on.length + 3}"><div data-slide="open-${p.id}">${details(d, p)}</div></td></tr>` : ""}`; };
-  return h`<h1 class="lined">${d.queue.name} leaderboard</h1><p class="muted">Player rankings and statistics.</p>
+  return h`<h1 class="lined">${d.queue.name} leaderboard</h1>
   <div class="tabs">${(S.queues || S.boards).map(q => h`<a class="btn" href="/leaderboard/${q.id}" ${q.id === d.queue.id ? new Safe('aria-current="page"') : ""}>${q.name}</a>`)}</div>
-  <div class="tools"><div class="grow"><span class="cap">Displayed stats</span><div class="chips">${keys.map(k => h`<button type="button" class="chip" data-act="stat" data-arg="${k}"${about(k)} aria-pressed="${on.includes(k)}">${STATS[k][0]}</button>`)}</div></div>
+  <div class="tools"><details class="choose-stats grow"${page.choosing ? new Safe(" open") : ""}><summary>Choose stats <span class="muted">${on.length} of ${keys.length} shown</span></summary><div class="chips">${keys.map(k => h`<button type="button" class="chip" data-act="stat" data-arg="${k}"${about(k)} aria-pressed="${on.includes(k)}">${STATS[k][0]}</button>`)}</div></details>
     ${d.queue.season > 1 ? h`<label><span class="cap">Season</span><select id="season">${Array.from({ length: d.queue.season }, (_, i) => d.queue.season - i).map(n => h`<option ${n === d.season ? new Safe("selected") : ""}>${n}</option>`)}</select></label>` : ""}
-    <div class="chips">${S.locked ? "" : h`<a class="btn chip" href="/matches">Match history</a>`}${S.me ? h`<button type="button" class="chip" data-act="csv">Download CSV</button>` : ""}${S.me && S.me.staff && d.season === d.queue.season ? h`<button type="button" class="chip" data-act="manage" aria-pressed="${!!manage}">Edit stats</button>` : ""}</div></div>
+    <div class="chips">${S.me ? h`<button type="button" class="chip" data-act="csv">Download CSV</button>` : ""}${S.me && S.me.staff && d.season === d.queue.season ? h`<button type="button" class="chip" data-act="manage" aria-pressed="${!!manage}">Edit stats</button>` : ""}</div></div>
   ${manage ? manageBox(d) : ""}
   ${d.wrap ? podium(d.wrap) : champions(d)}
   ${d.players.length ? h`<div class="scroll board"><table><thead><tr><th>Rank</th><th>Player</th>${on.map(head)}<th></th></tr></thead><tbody>${shown.map(row)}</tbody></table></div>${pager(at, pages, d.players.length)}
@@ -86,8 +86,8 @@ function details(d, p) {
   ${ready && page.day && p.day.points.length ? listBox(mine, "day", p.id) : ""}
   <div class="tiles">${tile("Rank", p.position)}${tile("MMR", p.mmr)}${ready && p.day.points.length ? h`<button type="button" data-act="day" data-arg="${p.id}" aria-expanded="${!!page.day}"><span class="cap">Past 24h</span><b>${plus(p.day.change)}</b></button>` : tile("Past 24h", plus(p.day.change))}${tile("Win rate", winRate(p))}${tile("W/L", `${p.wins} - ${p.losses}`)}${tile("Peak MMR", p.peak, "peak")}${tile(sigma("Sigma"), p.sigma)}${tile("Wins", p.wins, "wins")}${tile("Losses", p.losses, "losses")}${tile("Streak", p.streak, "streak", STREAK)}${tile("Best win streak", p.best_streak, "best")}${tile("Games", p.games, "games")}</div>${ready ? h`${listBox(mine, "tiles")}<p class="muted small">Click a number to see the matches behind it.</p>` : ""}`;
 }
-function perfBox(g) {
-  return h`<div class="perf"><div class="row"><div class="grow"><span class="cap">Performance graph</span><h3>MMR</h3></div>${g.length ? h`<div class="chips">${[["game", "Per game"], ["date", "By date"]].map(([k, l]) => h`<button type="button" class="chip" data-act="axis" data-arg="${k}" aria-pressed="${(page.axis || "game") === k}">${l}</button>`)}</div>` : ""}</div>
+function perfBox(g, name = "MMR") {
+  return h`<div class="perf"><div class="row"><h3 class="grow">${name}</h3>${g.length ? h`<div class="chips">${[["game", "Per game"], ["date", "By date"]].map(([k, l]) => h`<button type="button" class="chip" data-act="axis" data-arg="${k}" aria-pressed="${(page.axis || "game") === k}">${l}</button>`)}</div>` : ""}</div>
   ${g.length ? h`${perfChart(g)}${page.point ? pointBox(page.point) : h`<p class="muted small">Click a point to see that match.</p>`}` : h`<p class="muted">No rated matches with this bot yet.</p>`}</div>`;
 }
 /* The match behind the point someone clicked: everyone in it, and what it did to their MMR. */
@@ -101,24 +101,22 @@ function pointBox({ id, match: m }) {
     <tbody>${[...m.players].sort((a, b) => (b.team === m.winner) - (a.team === m.winner) || a.team - b.team).map(row)}</tbody></table></div>
     ${stats ? games > 1 ? h`<p class="muted small">Points to shots are totals for ${games} games.</p>` : "" : h`<p class="muted small">No goals or saves for this match, because nobody added its replays.</p>`}</div>`;
 }
-function perfChart(g) {
-  const W = Math.max(280, Math.min(1800, $("#view").clientWidth - 130)), H = 250, L = 46, B = 30, byDate = page.axis === "date";
-  const ys = [g[0].after - g[0].delta, ...g.map(m => m.after)], lo = Math.min(...ys), hi = Math.max(...ys);
-  const step = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 5000].find(s => (hi - lo) / s <= 5) || 10000;
-  const bottom = Math.floor(lo / step) * step, top = Math.max(bottom + step, Math.ceil(hi / step) * step);
-  const first = g[0].finished_at, range = g.at(-1).finished_at - first || 1;
-  const X = i => L + (byDate ? (i ? (g[i - 1].finished_at - first) / range : 0) : i / g.length) * (W - L - 12), Y = v => 10 + (top - v) / (top - bottom) * (H - B - 10);
-  const pts = ys.map((v, i) => [X(i).toFixed(1), Y(v).toFixed(1)]), line = pts.map(p => p.join()).join(" ");
-  const ticks = Array.from({ length: Math.round((top - bottom) / step) + 1 }, (_, i) => bottom + i * step);
-  const every = Math.max(1, Math.ceil(g.length / (W / 70)));
-  const days = byDate ? [0, .33, .67, 1].map(f => [L + f * (W - L - 12), new Date((first + f * range) * 1000).toLocaleDateString([], { month: "short", day: "numeric" })]) : g.map((_, i) => i + 1).filter(i => i % every === 0).map(i => [X(i), i]);
-  return h`<svg class="big" viewBox="0 0 ${W} ${H}" role="img" aria-label="MMR from ${ys[0]} to ${ys.at(-1)} over ${g.length} matches">
-  ${ticks.map(t => h`<line class="grid" x1="${L}" x2="${W - 12}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L - 8}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`)}
-  ${days.map(([x, l], i) => h`<text x="${x}" y="${H - 8}" text-anchor="${byDate && i === 3 ? "end" : byDate && !i ? "start" : "middle"}">${l}</text>`)}
-  <line class="peak" x1="${L}" x2="${W - 12}" y1="${Y(hi)}" y2="${Y(hi)}"/><text class="peaktext" x="${W - 12}" y="${Math.max(10, Y(hi) - 5)}" text-anchor="end">Peak ${hi}</text>
-  <g data-trace="${page.player ? page.player.id : page.open} ${g[0].id}"><polygon points="${pts[0][0]},${H - B} ${line} ${pts.at(-1)[0]},${H - B}"/><polyline points="${line}"/>
-  ${g.map((m, i) => h`<circle class="${m.delta > 0 ? "up" : m.delta < 0 ? "down" : ""}" cx="${pts[i + 1][0]}" cy="${pts[i + 1][1]}" r="${g.length > 60 ? 2 : 3.5}"/>`)}</g>
-  ${g.map((m, i) => h`<circle class="hit ${page.point && page.point.id === m.id ? "on" : ""}" data-act="point" data-arg="${m.id}" cx="${pts[i + 1][0]}" cy="${pts[i + 1][1]}" r="11" data-tip="Match #${m.id}: ${plus(m.delta)} to ${m.after} MMR, ${when(m.finished_at)}"/>`)}</svg>`;
+const SIZES = { "Ranked Duel": "1v1", "Ranked Doubles": "2v2", "Ranked Standard": "3v3" }, sized = l => SIZES[l] || l.replace("Ranked ", "");
+/* A player's ranked MMR, one playlist at a time. Clicking a point opens that game. */
+function rankedBox(p, share) {
+  const all = page.moves || [], lists = [...new Set(all.map(x => x[1]))].map(l => [l, all.filter(x => x[1] === l)]).sort((a, b) => b[1].length - a[1].length), on = (lists.find(l => l[0] === page.rk) || lists[0] || [])[0];
+  if (!on) return share > 1 ? h`<div class="perf"><h3>Ranked MMR</h3><p class="muted">No ranked matches with a known MMR yet. Each one the app sends, with ranks turned on, becomes a point here.</p></div>` : "";
+  const g = lists.find(l => l[0] === on)[1].map(([at, , before, after, guid], i, list) => ({ id: guid, finished_at: at, after: after[2], delta: before ? after[2] - before[2] : i ? after[2] - list[i - 1][3][2] : 0 }));
+  return h`<div class="perf"><div class="row"><h3 class="grow">Ranked ${sized(on)} MMR</h3>${lists.length > 1 ? h`<div class="chips">${lists.map(([l]) => h`<button type="button" class="chip" data-act="rk" data-arg="${l}" aria-pressed="${l === on}">${sized(l)}</button>`)}</div>` : ""}</div>
+    ${perfChart(g, true)}<p class="muted small">Click a point to open that game.</p></div>`;
+}
+function perfChart(g, ranked) {
+  const byDate = page.axis === "date", ys = [g[0].after - g[0].delta, ...g.map(m => m.after)], hi = Math.max(...ys), n = g.length, short = s => new Date(s * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
+  const spots = [...new Set([0, 1, 2, 3, 4].map(k => Math.round(k * n / 4)))], first = g[0].finished_at, x = byDate ? [first - 1, ...g.map(m => m.finished_at)] : null;
+  const ticks = byDate ? [...new Map(spots.map(i => [short(x[i]), i]))].map(([t, i]) => [i, t]) : spots.filter(i => i).map(i => [i, `${i}`]);
+  return chart(ranked ? "ranked" : "mmr", "lines", { height: 260, area: true, x, xticks: ticks, marks: [[hi, `Peak ${hi}`, "#f0a500"]], on: page.point && !ranked ? g.findIndex(m => m.id === page.point.id) + 1 : null, name: `MMR from ${ys[0]} to ${ys.at(-1)} over ${count(n, "match", "matches")}`,
+    series: [{ name: "MMR", color: "#4db2ff", values: ys }], dots: ["", ...g.map(m => m.delta > 0 ? "var(--good)" : m.delta < 0 ? "var(--two)" : "#4db2ff")],
+    says: ["Before these matches", ...g.map(m => `${ranked ? "" : `Match #${m.id}: `}${plus(m.delta)}\n${when(m.finished_at)}\nClick to ${ranked ? "open it" : "see it below"}`)], act: ranked ? "game" : "point", args: [null, ...g.map(m => `${m.id}`)] });
 }
 function downloadCsv(d) {
   // A leading quote stops spreadsheets running a name that starts like a formula.
@@ -137,7 +135,7 @@ const VIEW = {
   older: t => { page.log.before = t; return render(true); }, newest: () => { page.log.before = 0; return render(); },
   sort: k => { const s = page.sort || { key: "mmr", down: true }; page.sort = { key: k, down: s.key === k ? !s.down : true }; page.leaf = 0; },
   leaf: n => { page.leaf = +n; page.open = null; setTimeout(() => { const top = $(".board"); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView(); }); },
-  stat: k => { const s = shownStats(); localStorage.setItem("columns", JSON.stringify(s.includes(k) ? s.filter(x => x !== k) : [...s, k])); },
+  stat: k => { page.choosing = true; const s = shownStats(); localStorage.setItem("columns", JSON.stringify(s.includes(k) ? s.filter(x => x !== k) : [...s, k])); },
   manage: () => { page.manage = !page.manage; page.picked = page.picked || new Set(); },
   managing: id => { const q = page.player.queues.find(x => x.id === page.pq) || page.player.queues[0]; go(`/leaderboard/${q.id}`); page.manage = true; page.picked = new Set([id]); },
   open: async id => {
@@ -147,7 +145,7 @@ const VIEW = {
     await redraw();
     page.detail = await api(`/api/players/${encodeURIComponent(id)}`);
   },
-  axis: k => { page.axis = k; },
+  axis: k => { page.axis = k; }, rk: l => { page.rk = l; }, game: id => { location.href = `/lab#/replay/${encodeURIComponent(id)}/results`; },
   point: async id => {
     if (page.point && page.point.id === +id) { page.point = null; return; }
     const here = page, point = here.point = { id: +id };
@@ -173,8 +171,6 @@ const VIEW = {
   },
   range: arg => { page.range = page.range === arg ? null : arg; },
   csv: () => S.me && downloadCsv(page.board),
-  times: id => { page.times = +id; },
-  timesday: d => { page.day = d; },
   matchday: d => {
     page.mday = d === "all" ? d : +d;
     const f = new URLSearchParams(location.search); if (f.has("time")) { f.delete("time"); go(`/matches${`${f}` ? `?${f}` : ""}`); }
@@ -182,15 +178,18 @@ const VIEW = {
   zoom: src => {   // a docs picture, over the page. A click anywhere or Esc closes it
     const box = document.createElement("dialog"), img = new Image(), shut = document.createElement("button");
     img.src = src; img.alt = [...document.querySelectorAll(".docpic img")].find(i => i.getAttribute("src") === src)?.alt || ""; shut.type = "button"; shut.textContent = "Close"; shut.className = "go";
-    box.className = "zoomed"; box.setAttribute("aria-label", "Bigger picture"); box.append(img, shut); box.onclick = () => box.close(); box.onclose = () => box.remove();
+    box.className = "zoomed"; box.setAttribute("aria-label", "Bigger picture"); box.append(img, shut); box.onclick = () => box.close(); box.onclose = () => setTimeout(() => box.remove(), 200);
     document.body.append(box); box.showModal();
   },
   pq: id => { page.pq = +id; page.point = page.list = null; }, mq: id => { page.mq = +id; },
   mopen: id => { page.mopen = page.mopen === +id ? null : +id; },
   msort: k => { const s = page.msort || { key: "all", down: true }; page.msort = { key: k, down: s.key === k ? !s.down : true }; },
 };
-const boardHtml = () => page.home ? h`${!S.me ? h`${signIn()}<div style="height:36px"></div>` : ""}${home()}` : page.player ? playerPage(page.player, page.vs) : page.board ? S.locked ? welcome(page.board) : leaderboardPage(page.board) : page.activity ? activityPage(page.activity) : page.open_history ? historyPage(null, [], 0, page.open_history) : page.past ? historyPage(...page.past) : null;
+const boardHtml = () => page.player ? playerPage(page.player, page.vs) : page.board ? S.locked ? welcome(page.board) : leaderboardPage(page.board) : page.activity ? activityPage(page.activity) : page.open_history ? historyPage(null, [], 0, page.open_history) : page.past ? historyPage(...page.past) : null;
 const drawBoard = () => { const html = boardHtml(); if (html) draw($("#view"), html); };
 /* Draw again after a click, once anything that's going away has slid shut. */
+/* Graphs fit their room: draw again when the window or the menu changes size. */
+let roomWas = 0;
+new ResizeObserver(() => { const w = $("#view").clientWidth; if (w === roomWas) return; roomWas = w; clearTimeout(drawBoard.wait); if ($("#view svg.big")) drawBoard.wait = setTimeout(drawBoard, 120); }).observe($("#view"));
 async function redraw() { const here = page, html = boardHtml(); if (html) await closing($("#view"), html); if (page === here) drawBoard(); }
 

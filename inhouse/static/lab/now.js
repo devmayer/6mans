@@ -1,12 +1,9 @@
 // The live second screen: what is happening in your match right now, and one plain warning at a time.
 import { $, esc, clock, get, send, average, won } from './util.js';
 import { reminders } from './coach.js';
-import { shotMap } from './hits.js';
-import { graph } from './graph.js';
 import { deck } from './layout.js';
-import { against, columns, legend } from './bars.js';
-import { field, halves, heatmap, viewBox } from './replay.js';
 import { voiceCard, listener, hush } from './voice.js';
+import { roll, says } from './roll.js';
 
 const KEY = 'live-warnings', TIMES = { hold: 5000 };
 /** Low and full boost only warn while it's still true, not after you've refilled or used it.
@@ -31,15 +28,20 @@ const LAYOUTS = {
   midfilm: { Balanced: [[1, ['film', 1.8], ['pl', 1.1], ['chart', .9]]], '3D only': [[1, ['film', 1]]] },
 };
 const QUICK = ['127.0.0.1', 'localhost'].includes(location.hostname);
-const ROLL = 30, EVENT = { goal: ['G', 'Goal'], save: ['S', 'Save'], shot: ['•', 'Shot'], demo: ['D', 'Demo'] }, FROM = { steam: 'Steam', epic: 'Epic', playstation: 'PlayStation', xbox: 'Xbox', switch: 'Switch' };
+const ROLL = 30, FROM = { steam: 'Steam', epic: 'Epic', playstation: 'PlayStation', xbox: 'Xbox', switch: 'Switch' };
 const time = c => c ? `${c[1] ? '+' : ''}${clock(c[0])}` : '';
 
-/** Updates the numbers and bars in place. Replacing them each time would restart their animation and swallow clicks. */
-function fill(box, html) {
+/** Updates the numbers and bars in place. Replacing them each time would restart their animation and swallow clicks. `rolls` picks the numbers whose digits roll. */
+function fill(box, html, rolls) {
   const next = document.createElement('div'); next.innerHTML = html;
-  const a = [...box.querySelectorAll('*')], b = [...next.querySelectorAll('*')];
+  const a = [...box.querySelectorAll('*')].filter(x => !x.closest('.rd')), b = [...next.querySelectorAll('*')];
   if (a.length !== b.length || a.some((x, i) => x.tagName !== b[i].tagName)) { box.innerHTML = html; return; }
-  a.forEach((x, i) => { const y = b[i]; if (x.className !== y.className) x.className = y.className; if (x.style.cssText !== y.style.cssText) x.style.cssText = y.style.cssText; if (!y.childElementCount && x.textContent !== y.textContent) x.textContent = y.textContent; });
+  a.forEach((x, i) => { const y = b[i]; if (x.className !== y.className) x.className = y.className; if (x.style.cssText !== y.style.cssText) x.style.cssText = y.style.cssText; if (!y.childElementCount && says(x) !== y.textContent) { if (rolls && x.matches(rolls)) roll(x, y.textContent); else x.textContent = y.textContent; } });
+}
+/** Draws the list again and rolls the numbers that changed. Each row has a data-p, and its numbers keep their order. */
+function redraw(box, html, rows, numbers) {
+  const was = new Map(); box.querySelectorAll(rows).forEach(r => was.set(r.dataset.p, [...r.querySelectorAll(numbers)].map(says)));
+  box.innerHTML = html; box.querySelectorAll(rows).forEach(r => { const old = was.get(r.dataset.p); if (old) r.querySelectorAll(numbers).forEach((x, i) => { if (old[i] != null && old[i] !== x.textContent) roll(x, x.textContent, old[i]); }); });
 }
 
 export function liveScreen(app, lib, onEnd) {
@@ -54,7 +56,8 @@ export function liveScreen(app, lib, onEnd) {
   const root = $('.lv', app), panel = on => { $('#l-set').hidden = !on; $('#l-open').setAttribute('aria-expanded', on); (on ? $('#l-close') : $('#l-open')).focus(); };
   $('#l-open').onclick = () => panel($('#l-set').hidden); $('#l-close').onclick = () => panel(false); root.onkeydown = e => { if (e.key === 'Escape' && !$('#l-set').hidden) { e.stopPropagation(); panel(false); } };
   root.addEventListener('lobby', e => { lobby = e.detail; key = ''; }); // everyone's rank, on the PC that can look them up
-  const hear = listener(), box = $('#l-deck'); let gr = null, span = null, chosen = new Set(), seenRanks = {}; if (!lib.voice) import('./rankcards.js').then(async m => { const all = await m.latest(); seenRanks = { all, m }; key = ''; }).catch(() => {});
+  let card = () => {}; import('./livecards.js').then(m => { card = m.card; key = ''; }).catch(err => console.error(err));
+  const hear = listener(), box = $('#l-deck'); let span = null, chosen = new Set(), seenRanks = {}; if (!lib.voice) import('./rankcards.js').then(async m => { const all = await m.latest(); seenRanks = { all, m }; key = ''; }).catch(() => {});
   const cards = deck(box, CARDS, NEEDS, () => { key = ''; if (cards.editing()) cards.tools($('#l-edit'), () => edit(false)); });
   function edit(on) { cards.edit(on); root.classList.toggle('editlay', on); $('#l-edit').hidden = !on; $('.lv-bar', root).hidden = on; if (on) cards.tools($('#l-edit'), () => edit(false)); else $('#l-lay').focus(); }
   $('#l-lay').onclick = () => edit(true);
@@ -63,10 +66,10 @@ export function liveScreen(app, lib, onEnd) {
   /** Picks the layout from the room there is: everything at once, or the lower part in tabs when it wouldn't be readable. */
   const fit = () => {
     const W = root.clientWidth, H = root.clientHeight, f = root.classList.contains('hasfilm'); if (!W) return;
-    const mode = W < 680 ? 'phone' : W >= 1040 ? H >= (f ? 620 : 440) ? 'wide' : 'short' : H >= (f ? 800 : 620) ? 'mid' : 'short', tab = mode === 'short' || mode === 'phone' && (f || H < 620);
+    const mode = W < 680 ? 'phone' : W >= 1040 ? H >= (f ? 620 : 440) ? 'wide' : 'short' : H >= (f ? 800 : 620) ? 'mid' : 'short', tab = mode === 'short' || mode === 'phone' && (f || H < 960);
     root.dataset.fit = mode; root.classList.toggle('pltab', tab); const big = mode === 'wide' || mode === 'mid', shape = mode + (f ? 'film' : ''); $('#film').hidden = !f; $('#l-lay').hidden = !big || !$('#l-score');
     if (cards.editing() && !big) edit(false); cards.use(big && shape, LAYOUTS[shape]); if (cards.editing()) cards.tools($('#l-edit'), () => edit(false)); if (tab && !f && root.dataset.tab === 'film') root.dataset.tab = 'pl'; if (!tab && root.dataset.tab === 'pl') root.dataset.tab = f ? 'film' : 'chart';
-  }, room = new ResizeObserver(() => { fit(); key = ''; }); room.observe(root); fit();
+  }, room = new ResizeObserver(() => { fit(); key = ''; }); room.observe(root); room.observe(box); fit();
   const now = $('#now'), mind = reminders(lib), rank = k => { const i = mind.findIndex(m => m.live === k); return i < 0 ? 9 : i; }, warns = [...WARN].sort((a, b) => rank(a.k) - rank(b.k)); // your own habits warn first
   $('#again').onclick = async e => { const mine = ++turn; try { const got = await send('playback', { speed: 1 }); if (gone) return; closeFilm(); pace = got.pace ? 1 : 4; $('#pace').hidden = !got.pace; $('#pace').value = pace; if (got.pace) showFilm(got.replay, mine); demo = true; key = ''; hold = null; $('#stopdemo').hidden = false; tick(); } catch (x) { e.target.textContent = x.message; } };
   $('#pace').onchange = async e => { const v = +e.target.value; try { await send('playback?pace', { speed: v }); pace = v; } catch { e.target.value = pace; } };
@@ -87,16 +90,16 @@ export function liveScreen(app, lib, onEnd) {
   const goal = () => { const f = mind.find(m => m.focus), box = $('#l-focus'); box.hidden = !lib.games.length; box.innerHTML = f ? `<small>Your focus</small><b>${f.name}</b><span data-tip="${esc(f.fix)}">${f.fix}</span>` : '<small>Your focus</small><a href="#/coach//habits"><u>Pick one</u></a>'; }; goal();
   const shell = () => {
     now.innerHTML = `<div id="l-score"></div><div id="l-warn" role="status"></div><div class="seg" id="l-tabs">${TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('')}</div>`;
-    box.querySelectorAll(':scope > .card').forEach(x => x.remove()); gr?.close(); box.hidden = false;
+    box.querySelectorAll(':scope > .card').forEach(x => x.remove()); box.hidden = false;
     box.insertAdjacentHTML('beforeend', `<div class="card" id="l-pl" data-t="pl" data-c="pl"><div class="dh"><h3 data-tip="Click a player to see only their hits, and to add a teammate to the graph.">Roster</h3><span class="muted" id="l-avg"></span></div><div id="l-players"></div></div>
     <div class="card" data-t="ball" data-c="ball"><div class="dh"><h3 data-tip="Possession is how much of the time each team touched the ball last. Time on ball counts from each touch until someone else gets to it, 3 seconds at most.">Possession</h3><span class="muted" id="l-recent"></span></div><div id="l-ball"></div></div>
-    <div class="card" id="l-me" data-c="me"><h3>Your boost</h3><div id="l-tank"></div><h3 data-tip="The line is your usual. Click one to chart it.">Your last minute</h3><div id="l-min" class="fits"></div></div>
+    <div class="card" id="l-me" data-c="me"><h3>Your boost</h3><div id="l-tank"></div></div>
     <div class="card" data-t="chart" data-c="chart"><div class="dh"><h3 id="l-ct"></h3><div class="seg" id="l-metric"><button data-m="held">Possession</button><button data-m="boost">Boost</button><button data-m="speed">Speed</button></div></div><div id="l-chart"></div><p class="muted" id="l-span"></p></div>
-    <div class="card" data-t="map" data-c="map"><div class="dh"><h3 data-tip="Your goal is on the left, so your team shoots to the right. Redder means more shots from there.">Where shots come from</h3><span class="muted" id="l-hits"></span></div><div id="l-map"></div></div>
+    <div class="card" data-t="map" data-c="map"><div class="dh"><h3 data-tip="Your goal is on the left, so your team shoots to the right. Point at a ball to see whose shot it was.">Shots</h3><span class="muted" id="l-hits"></span></div><div id="l-map"></div></div>
     <div class="card" data-t="ev" data-c="ev"><h3>What happened</h3><div id="l-log" class="fits"></div></div>
     ${mind.length ? `<div class="card" id="l-mind" data-t="mind" data-c="mind"><div class="dh"><h3>What to work on</h3><a href="#/coach//habits"><u>See more</u></a></div><div class="fits">${mind.map(m => `<div class="finding"><span><b>${m.name}</b>${m.focus ? ' <span class="tag gold">Your focus</span>' : ''}<br>${m.fix}</span></div>`).join('')}</div></div>` : ''}`);
     box.insertAdjacentHTML('beforeend', ['duel', 'touch', ...Object.keys(OWN)].map(k => `<div class="card xtra" data-c="${k}"><div class="dh"><h3>${CARDS[k]}</h3><span class="muted"></span></div><div class="xbody" id="x-${k}"></div></div>`).join(''));
-    gr = graph($('#l-chart')); trims.disconnect(); box.querySelectorAll('.fits').forEach(x => trims.observe(x)); fit();
+    trims.disconnect(); box.querySelectorAll('.fits').forEach(x => trims.observe(x)); fit();
   };
   /** Lists show as many whole rows as there is room for, newest first. */
   const trim = x => { x.classList.remove('tight', 'tiny'); const end = x.getBoundingClientRect().bottom + 1, top = x.querySelector('.topspeed'); if (top) for (const c of ['tight', 'tiny']) if (top.getBoundingClientRect().bottom > end) x.classList.add(c); const rows = [...x.children]; rows.forEach(r => { r.style.visibility = ''; }); rows.forEach((r, i) => { if (i && r.getBoundingClientRect().bottom > end) r.style.visibility = 'hidden'; }); };
@@ -112,7 +115,7 @@ export function liveScreen(app, lib, onEnd) {
   function draw(b) {
     if (!$('#l-score')) shell(); root.classList.remove('idle'); root.classList.toggle('playing', !b.over); root.classList.toggle('orangeleft', b.players.find(p => p.id === (b.me || lib.me))?.team === 1);
     const meId = b.me || lib.me, me = b.players.find(p => p.id === meId), d = b.driving[meId], t = me?.team ?? 0, name = p => p ? p.id === meId ? 'You' : esc(p.name) : 'Someone', by = id => b.players.find(p => p.id === id);
-    $('#l-score').innerHTML = `<div class="ls"><div class="t${t}"><small>${me ? 'Your team' : 'Blue'}</small><b>${b.score[t]}</b></div><div class="lc"><b>${b.over ? 'Final' : time(b.clock)}</b><small>${esc(b.playlist)}${b.map ? ` · ${esc(b.map)}` : ''}${demo ? ` · playback at ${pace}x speed` : ''}</small></div><div class="t${1 - t}"><small>${me ? 'Them' : 'Orange'}</small><b>${b.score[1 - t]}</b></div></div>`;
+    fill($('#l-score'), `<div class="ls"><div class="t${t}"><small>${me ? 'Your team' : 'Blue'}</small><b>${b.score[t]}</b></div><div class="lc"><b>${b.over ? 'Final' : time(b.clock)}</b><small>${esc(b.playlist)}${b.map ? ` · ${esc(b.map)}` : ''}${demo ? ` · playback at ${pace}x speed` : ''}</small></div><div class="t${1 - t}"><small>${me ? 'Them' : 'Orange'}</small><b>${b.score[1 - t]}</b></div></div>`, 'b');
     // One warning at a time, held for a few seconds so it doesn't flicker.
     const hit = !b.over && b.playing && d && me && d.seen >= 45 ? warns.find(w => !off.has(w.k) && w.test(d, u, me, demo)) : null;
     if (hit) { if (!hold || hold.k === hit.k || Date.now() - hold.at > TIMES.hold) hold = { k: hit.k, at: hold?.k === hit.k ? hold.at : Date.now(), say: hit.say(d, me) }; } else if (hold && Date.now() - hold.at > TIMES.hold) hold = null;
@@ -120,22 +123,20 @@ export function liveScreen(app, lib, onEnd) {
     const warn = b.over ? ['', 'Match over', `${b.score[t] > b.score[1 - t] ? 'You were ahead' : b.score[t] < b.score[1 - t] ? 'You were behind' : 'It was level'} at the end.`] : hold ? ['bad', ...hold.say] : !d ? ['', 'Waiting for your car', 'Your numbers appear once you are driving.'] : d.seen < 45 ? ['', 'Getting going', 'Warnings start after 45 seconds of play.'] : ['ok', 'Looking good', mind.length ? `Remember: ${mind[0].fix}` : 'Nothing to fix right now.'];
     $('#l-warn').className = warn[0]; $('#l-warn').innerHTML = `<b>${warn[1]}</b><span>${warn[2]}</span>`;
     const mates = b.players.filter(p => p.team === t && p.id !== meId && b.driving[p.id]);
-    const tank = (p, x) => `<div class="tank"><span>${name(p)}</span><i><u class="${x.boost < 12 ? 'low' : ''}" style="width:${x.boost}%"></u></i><b>${x.boost}</b></div>`;
-    fill($('#l-tank'), d ? `<div class="mine-tank">${tank(me, d)}</div>${mates.map(p => tank(p, b.driving[p.id])).join('')}` : '<p class="muted">Shown while you play.</p>');
-    const meter = (m, label, v, usual, limit, text) => { const worse = v >= limit; return `<button class="meterrow" data-m="${m}"><span>${label}</span><i class="track"><u class="${worse ? 'badbar' : ''}" style="width:${Math.min(100, v)}%"></u><em style="left:${Math.min(100, usual)}%"></em></i><b>${text}</b></button>`; };
-    fill($('#l-min'), d ? meter('boost', 'Out of boost', d.empty, u.empty, Math.max(30, u.empty * 1.6), `${d.empty}%`) + meter('boost', 'Full tank', d.full, u.full, 25, `${d.full}%`) + meter('speed', 'Driving slowly', d.slow, u.slow, Math.max(65, u.slow + 20), `${d.slow}%`) + (d.fast == null ? '' : `<div class="topspeed" data-tip="This whole match. Boosting while supersonic can't make you any faster, so let go and save it."><div><b>${Math.round(d.fast)} s</b><span>supersonic <i>(${d.fast_share}%)</i></span></div><div class="${d.fast_boost >= 100 ? 'warn' : ''}"><b>${d.fast_boost}</b><span>boost <i>used</i> while supersonic</span></div><div data-tip="Counted from your boost going up, so it can be off by a few. Taken when nearly full, a big pad looks like a small one."><b>${d.small}</b><span>small pads</span></div><div><b>${d.big}</b><span>big boosts</span></div></div>`) + `<p class="lead">${me?.last == null ? 'No touch yet.' : `Last touch ${me.last} s ago.`}</p>` : '<p class="muted">Shown while you play.</p>'); trim($('#l-min'));
+    card($('#l-tank'), 'me', { name: b.id, now: d ? { ...d, fast: d.fast ?? null } : null, usual: u, mates: mates.map(p => ({ id: p.id, name: p.name, boost: b.driving[p.id].boost })), last: me?.last ?? null });
     const mineHeld = h => h == null ? null : t ? 100 - h : h, share = (x, y) => { const d = [0, 1].map(s => (y?.[s] || 0) - (x?.[s] || 0)), sum = d[0] + d[1]; return sum > 1 ? 100 * d[t] / sum : null; }, tr = b.trace, lastRow = tr.at(-1);
-    const held = mineHeld(b.held), lately = lastRow && share(tr[Math.max(0, tr.length - 1 - ROLL)]?.[2], lastRow[2]), most = Math.max(1, ...b.players.map(p => p.ball || 0));
+    const held = mineHeld(b.held), lately = lastRow && share(tr[Math.max(0, tr.length - 1 - ROLL)]?.[2], lastRow[2]);
     $('#l-recent').textContent = lately == null ? '' : `Last ${ROLL} seconds: ${Math.round(lately)}%`;
-    fill($('#l-ball'), held == null ? '<p class="muted">Fills in once the ball is hit.</p>' : `<div class="poss"><b>${Math.round(held)}%</b><i class="t${1 - t}"><u class="t${t}" style="width:${held}%"></u></i><b>${100 - Math.round(held)}%</b></div><h4>Time on ball</h4>${[...b.players].sort((x, y) => (x.team !== t) - (y.team !== t) || (y.ball || 0) - (x.ball || 0)).map(p => `<div class="onball"><span>${name(p)}</span><i><u class="t${p.team}" style="width:${100 * (p.ball || 0) / most}%"></u></i><b>${Math.round(p.ball || 0)} s</b></div>`).join('')}`);
+    card($('#l-ball'), 'ball', { name: b.id, held, team: t, players: b.players.map(p => ({ id: p.id, name: p.name, team: p.team, you: p.id === meId, ball: p.ball || 0 })) });
     // The slower parts only change once a second or when you click, and wait while you are pointing at a chart.
     const k = [b.id, b.played, b.log.length, (b.shots || []).length, who, metric, b.over, [...chosen], extras().map(x => x.dataset.c)].join();
-    if (k === key || box.querySelector('#l-map:hover') || gr.busy() || cards.dragging()) return; key = k;
+    if (k === key || cards.dragging()) return; key = k;
     document.querySelectorAll('#l-metric button').forEach(x => x.classList.toggle('on', x.dataset.m === metric));
     chart(b, meId, t, name, by, share); more(b, meId, t, by, name);
-    const shots = (b.shots || []).filter(h => !who || h[0] === who);
+    const [X, Y] = pitch(b), side = t ? -1 : 1, shots = (b.shots || []).filter(h => !who || h[0] === who);
     $('#l-hits').innerHTML = who && by(who) ? `${name(by(who))} only` : '';
-    $('#l-hits').innerHTML ||= shots.length ? '' : 'No shots yet'; $('#l-map').innerHTML = shotMap(shots, t, b.hoops, meId, by, /Quads/.test(b.playlist));
+    $('#l-hits').innerHTML ||= shots.length ? '' : 'No shots yet';
+    card($('#l-map'), 'map', { name: b.id, team: t, X, shots: shots.map((h, i) => ({ id: `${i}${h[0]}`, who: h[0] === meId ? 'You' : by(h[0])?.name || 'Someone', team: h[1], u: h[3] * side / Y, v: -h[2] * side / X, z: h[4] / 2044, speed: h[5], clock: time(h[6]) })) });
     // A goal against you also says what you were doing.
     const then = x => { const y = x.k === 'goal' && by(x.p)?.team !== t && b.against.find(g => g.p === x.p && String(g.clock) === String(x.clock))?.you?.[meId]; return y ? `<small>You had <b class="${y.boost < 12 ? 'loss' : ''}">${y.boost} boost</b>, ${y.speed} km/h${y.touch == null ? '' : `, last touch ${y.touch} s before`}</small>` : ''; };
     $('#l-log').innerHTML = [...b.log].reverse().slice(0, 30).map(x => `<div class="finding"><span><i class="dot t${by(x.p)?.team ?? 0}"></i>${name(by(x.p))}: ${esc(x.label)}${x.v ? ` on ${name(by(x.v))}` : ''}${then(x)}</span><span class="muted">${time(x.clock)}</span></div>`).join('') || '<p class="muted">Shots, saves, goals and demos appear here.</p>'; trim($('#l-log'));
@@ -146,22 +147,24 @@ export function liveScreen(app, lib, onEnd) {
     const COLS = [['goals', 'Goals'], ['assists', 'Assists'], ['saves', 'Saves'], ['shots', 'Shots'], ['touches', 'Touches'], ['demos', 'Demos']];
     const row = p => { const r = rankOf(p), m = met[p.id], mate = p.team === t, rec = m && m[mate ? 'with' : 'vs'], any = rec && rec[0] + rec[1];
       return `<button type="button" class="ros t${p.team}${who === p.id ? ' on' : ''}" data-p="${esc(p.id)}" aria-pressed="${who === p.id}"><span class="rpic"${r ? ` data-tip="${esc(r.tip)}"` : ''}>${r?.pic || ''}</span><span class="rname"><b>${esc(p.name)}</b>${p.id === meId ? '<em class="tag gold">You</em>' : lib.games.length && !m ? '<em class="tag">New</em>' : ''}<small>${FROM[p.id.split(':')[0]] || 'Bot'}${any ? ` <span data-tip="Your record ${mate ? 'with' : 'against'} them, won - lost">${mate ? 'with' : 'against'} ${rec[0]} - ${rec[1]}</span>` : ''}</small></span><span class="rnum rscore"><b>${p.score}</b></span>${COLS.map(([k, n], i) => `<span class="rnum c${i}"><b>${p[k]}</b></span>`).join('')}<span class="rmmr">${r ? `<b>${r.mmr}</b>` : ''}</span></button>`; };
-    $('#l-players').innerHTML = [t, 1 - t].map(x => `<div class="rteam"><h4 class="roshead"><span class="rname"><i class="dot t${x}"></i>${x ? 'Orange' : 'Blue'}${me && x === t ? '<i class="yours">, your team</i>' : ''}</span><span class="rnum rscore">Score</span>${COLS.map(([, n], i) => `<span class="rnum c${i}">${n}</span>`).join('')}${b.players.some(rankOf) ? '<span class="rmmr">MMR</span>' : ''}</h4>${[...b.players].filter(p => p.team === x).sort((p, q) => q.score - p.score).map(row).join('')}</div>`).join('');
+    redraw($('#l-players'), [t, 1 - t].map(x => `<div class="rteam"><h4 class="roshead"><span class="rname"><i class="dot t${x}"></i>${x ? 'Orange' : 'Blue'}${me && x === t ? '<i class="yours">, your team</i>' : ''}</span><span class="rnum rscore">Score</span>${COLS.map(([, n], i) => `<span class="rnum c${i}">${n}</span>`).join('')}${b.players.some(rankOf) ? '<span class="rmmr">MMR</span>' : ''}</h4>${[...b.players].filter(p => p.team === x).sort((p, q) => q.score - p.score).map(row).join('')}</div>`).join(''), '.ros', '.rnum b');
     const list = $('#l-players'); list.classList.remove('slim'); if ([...list.querySelectorAll('.ros')].some(r => r.clientHeight < 31)) list.classList.add('slim');   // just the names when rows are short
   }
+  /** Half the width and half the length of this pitch. */
+  const pitch = b => b.hoops ? [2967, 3581] : /Quads/.test(b.playlist) ? [4736, 5888] : [4096, 5120];
   const extras = () => [...box.querySelectorAll(':scope > .xtra')].filter(x => x.offsetParent);
   /** The optional cards, drawn only while they're on the screen. */
   function more(b, meId, t, by, name) {
     const own = b.players.filter(p => b.driving[p.id]?.so_far).sort((p, q) => (q.id === meId) - (p.id === meId)).map(p => ({ ...p, s: b.driving[p.id].so_far }));
     for (const x of extras()) {
       const k = x.dataset.c, body = $(`#x-${k}`);
-      if (k === 'duel') body.innerHTML = against(b.players.map(p => ({ ...p, s: { goals: p.goals, shots: p.shots, assists: p.assists, saves: p.saves, touches: p.touches, demos: p.demos, on_ball: p.ball || 0, shooting_pct: p.shots ? 100 * p.goals / p.shots : 0 } })), t) || '<p class="muted">Fills in once both teams are here.</p>';
-      else if (k === 'touch') {
-        const f = field(b.hoops, /Quads/.test(b.playlist)), at = (b.hits || []).filter(h => !who || h[0] === who).map(h => t ? [-h[1], -h[2]] : [h[1], h[2]]);
+      if (k === 'duel') {
+        const sum = (x, f) => b.players.filter(p => p.team === x).reduce((a, p) => a + (f(p) || 0), 0), row = (name, f, say) => ({ name, say, a: sum(t, f), b: sum(1 - t, f) }), rate = x => sum(x, p => p.shots) ? 100 * sum(x, p => p.goals) / sum(x, p => p.shots) : 0;
+        card(body, 'duel', { name: b.id, team: t, rows: [row('Goals', p => p.goals), row('Shots', p => p.shots), row('Assists', p => p.assists), row('Saves', p => p.saves), row('Touches', p => p.touches), { name: 'Shooting', say: '%', a: rate(t), b: rate(1 - t) }, row('Time on ball', p => p.ball, 's'), row('Demos', p => p.demos)] });
+      } else if (k === 'touch') {
         x.querySelector('.dh span').textContent = who && by(who) ? `${by(who).id === meId ? 'You' : by(who).name} only` : 'Everyone';
-        if (!body.firstChild) body.innerHTML = `<div class="xheat"><canvas class="heat" role="img" aria-label="Where the ball was touched"></canvas><svg viewBox="${viewBox(f)}">${halves(f)}</svg></div>`;
-        body.firstChild.classList.toggle('flip', !!t); heatmap(body.querySelector('canvas'), at, f, 60);
-      } else body.innerHTML = own.length ? `${own.length > 1 ? legend(own, meId).replace(/<button[^>]*>/g, '<span>').replaceAll('</button>', '</span>') : ''}${columns(own, OWN[k], meId)}` : '<p class="muted">Shown while you play.</p>';
+        const [X, Y] = pitch(b), side = t ? -1 : 1; card(body, 'touch', { name: b.id, team: t, X, hits: (b.hits || []).filter(h => !who || h[0] === who).map(h => [h[2] * side / Y, -h[1] * side / X]) });
+      } else card(body, 'parts', { name: b.id, kind: k, names: OWN[k].map(x => x[1]), players: own.map(p => ({ id: p.id, name: p.name, team: p.team, you: p.id === meId, v: OWN[k].map(x => p.s[x[0]] || 0) })) });
     }
   }
   /** One graph for the match: your team's possession, or boost and speed for you and the teammates you pick. */
@@ -169,17 +172,17 @@ export function liveScreen(app, lib, onEnd) {
     const tr = b.trace, held = metric === 'held', i = metric === 'boost' ? 0 : 1, mates = [...chosen].filter(p => p !== meId && b.driving[p] && by(p)), unit = v => held ? `${Math.round(v)}%` : metric === 'boost' ? String(Math.round(v)) : `${Math.round(v)} km/h`;
     $('#l-ct').textContent = held ? `Your team's possession` : metric === 'boost' ? 'Boost' : 'Speed';
     if (tr.length < 4) { $('#l-span').textContent = 'The graph fills in as you play.'; return; }
-    const at = s => { let j = tr.findIndex(x => x[0] >= s); return j < 0 ? tr.length - 1 : j; }, COLORS = ['var(--orange)', '#b98aff', '#3fbf8f'];
-    gr.set({ n: tr.length, keep: b.id + metric, area: true, label: held ? "Your team's possession through the match" : `${metric === 'boost' ? 'Boost' : 'Speed'} through the match`, min: 0, max: held || metric === 'boost' ? 100 : Math.max(85, ...tr.flatMap(x => Object.values(x[1]).map(v => v[1]))), format: unit, axis: v => String(Math.round(v)),
-      series: held ? [{ name: `Last ${ROLL} seconds`, color: 'var(--blue)', values: tr.map((x, j) => j < 5 ? null : share(tr[Math.max(0, j - ROLL)][2], x[2])) }, { name: 'Whole match', color: 'var(--ink2)', dash: true, values: tr.map(x => share(null, x[2])) }] : [{ name: 'You', color: 'var(--blue)', values: tr.map(x => x[1][meId]?.[i] ?? null) }, ...mates.slice(0, 3).map((p, n) => ({ name: by(p).name, color: COLORS[n], values: tr.map(x => x[1][p]?.[i] ?? null) }))],
-      lines: held ? [[50, 'Even']] : [], tick: j => clock(tr[j][0]), title: j => `${clock(tr[j][0])} into the match`,
-      events: b.log.filter(x => EVENT[x.k] && x.t != null && x.k !== 'shot' && by(x.p)).map(x => ({ i: at(x.t), mark: EVENT[x.k][0], color: by(x.p).team ? 'var(--orange)' : 'var(--blue)', text: `${EVENT[x.k][1]}: ${by(x.p).id === meId ? 'You' : by(x.p).name}` })),
-      range: (a, z) => { span = a == null ? null : [a, z]; say(); } });
-    const say = () => {
+    const colors = t ? ['var(--orange)', 'var(--blue)'] : ['var(--blue)', 'var(--orange)'], at = s => { let j = tr.findIndex(x => x[0] >= s); return j < 0 ? tr.length - 1 : j; }, COLORS = ['var(--orange)', '#b98aff', '#3fbf8f'];
+    const series = held ? [{ name: `Last ${ROLL} seconds`, color: colors[0], values: tr.map((x, j) => j < 5 ? null : share(tr[Math.max(0, j - ROLL)][2], x[2])) }, { name: 'Whole match', color: 'var(--ink2)', dash: true, values: tr.map(x => share(null, x[2])) }]
+      : [{ name: 'You', color: colors[0], values: tr.map(x => x[1][meId]?.[i] ?? null) }, ...mates.slice(0, 3).map((p, n) => ({ name: by(p).name, color: COLORS[n], values: tr.map(x => x[1][p]?.[i] ?? null) }))];
+    card($('#l-chart'), 'chart', { name: b.id + metric, n: tr.length, even: held, max: held || metric === 'boost' ? 100 : Math.max(85, ...series.flatMap(s => s.values.map(v => v || 0))), colors, unit: held ? '%' : metric === 'boost' ? '' : ' km/h', label: held ? "Your team's possession through the match" : `${metric === 'boost' ? 'Boost' : 'Speed'} through the match`, series, say: tr.map(x => clock(x[0])),
+      events: b.log.filter(x => (x.k === 'goal' || x.k === 'save') && x.t != null && by(x.p)).map(x => ({ i: at(x.t), goal: x.k === 'goal', color: by(x.p).team ? 'var(--orange)' : 'var(--blue)', text: `${x.k === 'goal' ? 'Goal' : 'Save'}: ${by(x.p).id === meId ? 'You' : by(x.p).name}` })),
+      range: (a, z) => { span = a == null ? null : [a, z]; key = ''; say(); } });
+    function say() {
       const s = $('#l-span'); if (!s) return; if (!span) { s.textContent = 'Drag across the graph to zoom in on a stretch.'; return; }
       const [a, z] = span.map(x => Math.min(x, tr.length - 1)), goals = b.log.filter(x => x.k === 'goal' && x.t >= tr[a][0] && x.t <= tr[z][0]), ours = goals.filter(x => by(x.p)?.team === t).length, p = share(tr[a][2], tr[z][2]), mine = tr.slice(a, z + 1).map(x => x[1][meId]).filter(Boolean), avg = n => mine.length ? Math.round(mine.reduce((q, v) => q + v[n], 0) / mine.length) : null;
       s.innerHTML = `<b>${clock(tr[a][0])} to ${clock(tr[z][0])}</b>: ${ours} - ${goals.length - ours} in goals${p == null ? '' : `, ${Math.round(p)}% possession`}${avg(0) == null ? '' : `, ${avg(0)} boost and ${avg(1)} km/h on average`}`;
-    }; say();
+    } say();
   }
   async function tick() {
     busy = true; let wait = QUICK && !document.hidden ? 110 : 450; // behind the game it slows down, so the game keeps the processor
@@ -193,5 +196,5 @@ export function liveScreen(app, lib, onEnd) {
   }
   const ticker = new Worker(new URL('./ticker.js', import.meta.url)); ticker.onmessage = () => { if (!busy && Date.now() >= due) tick(); };
   tick();
-  return () => { gone = true; closeFilm(); trims.disconnect(); room.disconnect(); gr?.close(); ticker.terminate(); hush(); };
+  return () => { gone = true; closeFilm(); trims.disconnect(); room.disconnect(); ticker.terminate(); hush(); };
 }

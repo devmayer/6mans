@@ -140,6 +140,8 @@ document.addEventListener("change", async e => {
 document.addEventListener("change", e => { if (e.target.id === "season") { page.season = +e.target.value; e.target.blur(); render(); } });
 $("#found").addEventListener("cancel", e => e.preventDefault());
 addEventListener("popstate", arrived);
-setInterval(() => { document.querySelectorAll("[data-until]").forEach(el => el.textContent = left(+el.dataset.until)); document.querySelectorAll("[data-since]").forEach(el => el.textContent = since(+el.dataset.since)); if (S) title(); }, 500);
+// The clock of a match rolls. The small waiting times just change, or the whole page would be moving.
+const tickTo = (el, text) => { if (el.matches(".vs *, #bar *, .mhead + p *, #found *")) roll(el, text); else if (el.textContent !== text) el.textContent = text; };
+setInterval(() => { document.querySelectorAll("[data-until]").forEach(el => tickTo(el, left(+el.dataset.until))); document.querySelectorAll("[data-since]").forEach(el => tickTo(el, since(+el.dataset.since))); if (S) title(); }, 500);
 refresh(true).then(settle).catch(lost);
 adorn();

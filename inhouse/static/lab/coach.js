@@ -1,13 +1,12 @@
 // Coaching: mistakes you repeat across a session, measured against the players you face, with the moments to watch.
-import { $, esc, clock, mean, STATS, TIPS, fmt, per5, has, won, when, average, SITE } from './util.js';
+import { $, esc, clock, mean, won, when, SITE } from './util.js';
 import { PITCH, voiceCard } from './voice.js';
 import { routeMap } from './routes.js';
 import { sessions } from './insights.js';
-import { perGame, toggle } from './drill.js';
-import { duel, gaps } from './gaps.js';
+import { view } from './view.js';
 import { kickoffs } from './kickoff.js';
-import { field, outline, viewBox } from './replay.js';
-import { shotLab, goalLines, at } from './shots.js';
+import { field } from './replay.js';
+import { at } from './shots.js';
 import { why } from './how.js';
 
 /** Each habit: name, what counts, what to do. live = the matching warning on the Live screen. */
@@ -54,22 +53,6 @@ export function reminders(lib) {
   return [...new Set([f, ...top].filter(Boolean))].slice(0, 3).map(k => ({ k, focus: k === f, ...HABITS[k] }));
 }
 
-const RADAR = [['shots', 'Shooting'], ['passes', 'Passing'], ['avg_speed', 'Speed'], ['small_pads', 'Small pads'], ['pct_zero_boost', 'Keeping boost'], ['pct_behind_ball', 'Staying behind the ball'], ['beaten', 'First to the ball'], ['saves', 'Saves']];
-function radar(now, rest, all) {
-  // 50 means the same as the players you face; higher is always better.
-  const rows = RADAR.map(([k, label]) => {
-    const pool = all.filter(g => has(g.opp, k)).map(g => per5(g.opp, k)), better = STATS[k][2] < 0 ? -1 : 1;
-    const rank = gs => { const v = gs.filter(g => has(g.me, k)).map(g => { const x = per5(g.me, k); return 100 * pool.reduce((a, p) => a + ((x - p) * better > 0 ? 1 : x === p ? .5 : 0), 0) / pool.length; }); return v.length && pool.length ? mean(v) : null; };
-    return { k, label, a: rank(now), b: rank(rest) };
-  }).filter(r => r.a != null && r.b != null);
-  if (rows.length < 3) return '<p class="muted">Not enough games for this yet.</p>';
-  const R = 105, at = (i, v) => { const t = 2 * Math.PI * i / rows.length - Math.PI / 2; return [Math.cos(t) * R * v / 100, Math.sin(t) * R * v / 100]; }, ring = v => `<polygon points="${rows.map((_, i) => at(i, v).map(x => x.toFixed(1)).join()).join(' ')}"`;
-  const poly = (key, c) => `<polygon points="${rows.map((r, i) => at(i, r[key]).map(x => x.toFixed(1)).join()).join(' ')}" fill="${c}" fill-opacity="${key === 'a' ? .16 : 0}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
-  return `<div class="radar"><div><div class="legend"><span><i style="background:var(--blue)"></i>These games</span><span><i style="background:var(--orange)"></i>Your other games</span><span>Dashed: the players you face</span></div>
-    <svg viewBox="-200 -135 400 270" role="img" aria-label="These games compared with your other games">${[25, 75, 100].map(v => `${ring(v)} fill="none" stroke="var(--grid)"/>`).join('')}${ring(50)} fill="none" stroke="var(--ink2)" stroke-dasharray="4 4"/>${rows.map((r, i) => { const [x, y] = at(i, 113); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${Math.abs(x) < 8 ? 'middle' : x > 0 ? 'start' : 'end'}">${r.label}</text>`; }).join('')}${poly('b', 'var(--orange)')}${poly('a', 'var(--blue)')}${rows.map((r, i) => { const [x, y] = at(i, r.a); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--blue)" stroke="var(--surface)" stroke-width="2"/>`; }).join('')}</svg></div>
-    <div>${rows.map(r => { const d = r.a - r.b; return `<button class="rrow" data-r="${r.k}"><span>${r.label}</span><b>${fmt(r.k, average(now, 'me', r.k), 1)}</b><small>usually ${fmt(r.k, average(rest, 'me', r.k), 1)}</small><em class="chip ${d >= 8 ? 'w' : d <= -8 ? 'l' : ''}">${d >= 8 ? 'Better' : d <= -8 ? 'Worse' : 'About usual'}</em></button>`; }).join('')}</div></div><div id="rdrill"></div>`;
-}
-
 const state = { scope: '', shots: 'me', trend: '', every: false }, TOP = 5, everyText = n => state.every ? `Show only the top ${TOP}` : `Show all ${n} mistakes`;
 /** The voice coach, a joke you have to ask for. On 6mans the page can't hear your match, so it points at the app. */
 function voice() {
@@ -81,7 +64,7 @@ export function coachPage(app, lib, scope) {
   if (scope === 'voice') scope = '';
   const all = lib.games.filter(usable), ses = sessions(all).reverse();
   if (!all.length) { app.innerHTML = `<h1>What to work on</h1><div class="card empty">${SITE ? 'This needs a replay. <a href="#/live/add"><u>Add one</u></a> of a match you played.' : 'This needs saved replays. Save one in Rocket League and it appears here.'}</div><div id="voicebox"></div>`; voice(); return; }
-  const expect = normal(all), id = ses.some(s => String(s[0].epoch) === scope) ? scope : 'last20', chosen = id === 'last20' ? all.slice(0, 20).reverse() : ses.find(s => String(s[0].epoch) === id), behind = gaps(all.filter(g => g.me && g.opp), false);
+  const expect = normal(all), id = ses.some(s => String(s[0].epoch) === scope) ? scope : 'last20', chosen = id === 'last20' ? all.slice(0, 20).reverse() : ses.find(s => String(s[0].epoch) === id);
   const wide = id === 'last20', habits = measure(chosen, expect), rest = all.filter(g => !chosen.includes(g)), mine = Object.fromEntries(measure(rest, expect).map(h => [h.k, h]));
   const bad = habits.filter(h => h.repeat).slice(0, 3), good = [...habits].sort((a, b) => a.z - b.z).filter(h => h.z < -.8 && h.them >= .3)[0], f = focus.get(), wins = chosen.filter(won).length;
   if (!HABITS[state.trend]) state.trend = f || bad[0]?.k || 'empty';
@@ -95,15 +78,13 @@ export function coachPage(app, lib, scope) {
     ${f ? focusCard(f) : ''}
     <h2>${bad.length ? `${wide ? 'In your last 20 games' : 'This session'}, work on ${bad.length === 1 ? 'this' : 'these'}` : 'Nothing needs changing right now'}</h2>
     <p class="muted">${plural(chosen.length, 'game')}, ${wins} won. ${chosen.length < 3 ? 'With so few games, take this lightly. ' : ''}${bad.length ? 'Pick one and work on only that.' : 'You make no mistake clearly more often than your opponents.'}</p>
-    ${bad.length ? `<div class="grid three">${bad.map(card).join('')}</div>` : ''}${good ? `<p class="note" style="margin-top:16px"><b>Going well:</b> ${HABITS[good.k].name.toLowerCase()} happened ${one(good.rate)} times a game. Your opponents average ${one(good.them)}.</p>` : ''}
+    <div class="grid fill">${bad.map(card).join('')}${good ? `<div class="card habit"><h3>Going well: ${HABITS[good.k].name.toLowerCase()}</h3><p>You do this less than the players you face. Keep it up.</p><div class="cmp"><span><b>${one(good.rate)}</b>These games</span><span><b>${one(good.them)}</b>Players you face</span></div></div>` : ''}</div>
     <div id="moments"></div>
-    ${behind.length ? `<h2>Numbers where they beat you</h2><p class="muted">Your opponents do better here, across all your games. Click a stat for every game.</p><div class="grid three" id="behind">${behind.map(({ k }) => `<div class="card">${duel(all, k, TIPS[k])}</div>`).join('')}</div>` : ''}
     ${plays()}
     <div class="card mistakes"><div><h3>Which games it happened in</h3><p class="muted">How many times each mistake happened, game by game. Click a number to watch those moments.</p>
       <details class="colors"><summary>What the colors mean <span class="hc">${['c0', 'c1', 'c2', 'c3'].map(k => `<i class="${k}"></i>`).join('')}</span></summary><table class="keytab" data-fixed><thead><tr><th>Color</th><th>What it means</th></tr></thead><tbody>${[['none', "It didn't happen"], ['c0', 'Normal: about as often as the players you face'], ['c1', 'A bit more than normal'], ['c2', 'Clearly more than normal'], ['c3', 'Far more than normal: start with these games']].map(([k, say]) => `<tr><td class="hc"><i class="${k}"></i></td><td>${say}</td></tr>`).join('')}</tbody></table></details></div>
     <div class="scroll"><table class="heatgrid" data-fixed><thead><tr><th>Playstyle</th>${chosen.map((g, i) => `<th><a href="#/replay/${esc(g.id)}/results" data-tip="${when(g.epoch)}\n${esc(g.playlist)}, ${won(g) ? 'win' : won(g) === false ? 'loss' : 'no result'} ${g.score[g.team]} - ${g.score[1 - g.team]}\nClick to open">${i + 1}<i class="${won(g) ? 'win' : 'loss'}">${won(g) ? 'W' : won(g) === false ? 'L' : '-'}</i></a></th>`).join('')}</tr></thead><tbody>${habits.map((h, i) => `<tr${i >= TOP && !state.every ? ' hidden' : ''}><td><button class="plain" data-trend="${h.k}" data-tip="${HABITS[h.k].what}\nClick to see it over your sessions">${HABITS[h.k].name}</button></td>${chosen.map(g => cell(g, h.k)).join('')}</tr>`).join('')}</tbody></table></div>${habits.length > TOP ? `<button data-every aria-expanded="${!!state.every}">${everyText(habits.length)}</button>` : ''}
       <div id="trendcard"></div></div>
-    ${rest.length ? `<h2>These games against your usual</h2><div class="card"><p class="muted" style="margin-top:0">Further out is better. Click a row to see it game by game.</p>${radar(chosen, rest, all)}</div>` : ''}
     <div class="card wide2" style="margin-top:32px"><div class="dh"><h3>Shot map</h3><div class="seg" id="shotseg">${[['me', 'Mine'], ['team', 'My team'], ['them', 'Against us']].map(([k, t]) => `<button data-s="${k}">${t}</button>`).join('')}</div></div><div id="shotbox"></div></div>
     <div id="kicks" style="margin-top:32px"></div>
     <div class="card wide2" style="margin-top:32px"><h3>Your boost routes</h3><p class="muted">The pads you pick up one after the other. Linking small pads keeps you topped up without leaving the play.</p>${routeMap(chosen, all)}</div>
@@ -127,30 +108,29 @@ export function coachPage(app, lib, scope) {
   }
   const moments = (k, gs) => { const list = gs.filter(g => cnt(g, k)); $('#moments').innerHTML = `<div class="card" style="margin-top:16px"><div class="dh"><h3>${HABITS[k].name}: the moments</h3><button data-close>Close</button></div><p class="muted">Click a time to watch it in 3D from your car. Red: a goal against you came within 6 seconds.</p>${list.map(g => `<div class="mrow"><span><b class="${won(g) ? 'win' : 'loss'}">${won(g) ? 'Win' : won(g) === false ? 'Loss' : 'Game'} ${g.score[g.team]} - ${g.score[1 - g.team]}</b> <small>${when(g.epoch)}</small></span><span>${g.h[k].map(t => `<a class="btn${g.hc?.[k]?.includes(t) ? ' hurt' : ''}" href="#/replay/${esc(g.id)}/${t}">${clock(t)}</a>`).join('')}</span></div>`).join('') || '<p class="muted">It didn\'t happen in these games.</p>'}</div>`; $('#moments').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   const trend = () => {
-    const k = state.trend, list = ses.slice(0, 12).reverse().map(s => ({ s, h: measure(s, expect).find(h => h.k === k) })), top = Math.max(...list.flatMap(x => [x.h.rate, x.h.them]), 1), never = list.every(x => !x.h.n), count = list.reduce((a, x) => a + x.h.games, 0), them = mean(list.map(x => x.h.them));
-    $('#trendcard').innerHTML = `<div class="dh"><h3>Over your last ${list.length} sessions</h3><select id="tsel" aria-label="Playstyle change">${KEYS.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${HABITS[x].name}</option>`).join('')}</select></div><p class="muted">${HABITS[k].what}${never ? '' : ' Times per five-minute game. Dashed line: players you face. Click a bar to open that session.'}</p>
-      ${never ? count ? `<p class="note"><b>You haven't done this once</b> in your last ${plural(count, 'game')}. ${them > 0 ? `The players you face do it about once every ${Math.max(1, Math.round(1 / them))} games.` : 'Neither have the players you face.'}</p>` : '<p class="muted">These games can\'t show this one: it needs a teammate.</p>' : `<div class="cols sesbars" style="--n:${list.length}">${list.map(({ s, h }) => `<button class="${s === chosen ? 'on' : ''}" data-ses="${s[0].epoch}" data-tip="${when(s[0].epoch)}\n${plural(s.length, 'game')}\n${one(h.rate)} per game, players you face ${one(h.them)}"><i><b style="bottom:${140 * h.rate / top}px">${h.games ? one(h.rate) : '-'}</b><u style="height:${100 * h.rate / top}%"></u></i><small>${new Date(s[0].epoch * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })}</small><small>${plural(s.length, 'game')}</small></button>`).join('')}<em style="top:${24 + 140 * (1 - them / top)}px"></em></div>`}`;
+    const k = state.trend, list = ses.slice(0, 12).reverse().map(s => ({ s, h: measure(s, expect).find(h => h.k === k) })), never = list.every(x => !x.h.n), count = list.reduce((a, x) => a + x.h.games, 0), them = mean(list.map(x => x.h.them));
+    $('#trendcard').innerHTML = `<div class="dh"><h3>Over your last ${list.length} sessions</h3><select id="tsel" aria-label="Playstyle change">${KEYS.map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${HABITS[x].name}</option>`).join('')}</select></div><p class="muted">${HABITS[k].what}${never ? '' : ' Times per five-minute game.'}</p>
+      ${never ? count ? `<p class="note"><b>You haven't done this once</b> in your last ${plural(count, 'game')}. ${them > 0 ? `The players you face do it about once every ${Math.max(1, Math.round(1 / them))} games.` : 'Neither have the players you face.'}</p>` : '<p class="muted">These games can\'t show this one: it needs a teammate.</p>' : '<div id="sescols"></div>'}`;
+    if (!never) view($('#sescols'), 'sessions', { name: HABITS[k].name, picked: String(chosen[0].epoch), list: list.map(({ s, h }) => ({ id: String(s[0].epoch), at: s[0].epoch, games: s.length, you: h.games ? h.rate : null, them: h.them })), open: to => { location.hash = `#/coach/${to}/habits`; } }, 250);
     $('#tsel').onchange = e => { state.trend = e.target.value; trend(); };
   };
   const shots = () => {
-    const who = state.shots, list = chosen.flatMap(g => (g.shots || []).filter(s => who === 'me' ? s[0] : who === 'team' ? s[1] : !s[1]).map(([mine, us, x, y, z, tx, ty, tz, out, xg, rt, speed]) => { const m = g.team ? -1 : 1; return { x: x * m, y: y * m, z, tx: tx * m, ty: ty * m, tz, out, xg, rt, speed, side: us ? 0 : 1, who: mine ? 'You' : us ? 'Teammate' : 'Opponent', at: at(rt, new Date(g.epoch * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })), go: `href="#/replay/${esc(g.id)}/${rt}"` }; }));
+    const who = state.shots, list = chosen.flatMap(g => (g.shots || []).filter(s => who === 'me' ? s[0] : who === 'team' ? s[1] : !s[1]).map(([mine, us, x, y, z, tx, ty, tz, out, xg, rt, speed]) => { const m = g.team ? -1 : 1; return { x: x * m, y: y * m, z, tx: tx * m, ty: ty * m, tz, out, xg, rt, speed, side: us ? 0 : 1, who: mine ? 'You' : us ? 'Teammate' : 'Opponent', at: at(rt, new Date(g.epoch * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })), href: `#/replay/${esc(g.id)}/${rt}` }; }));
     const goals = list.filter(s => s.out === 'goal').length, worth = list.reduce((a, s) => a + (s.xg || 0), 0), d = goals - worth, name = { me: 'You', team: 'Your team', them: 'They' }[who];
     document.querySelectorAll('#shotseg button').forEach(b => b.classList.toggle('on', b.dataset.s === who));
-    $('#shotbox').innerHTML = list.length ? `<p class="muted">${name} scored <b>${goals}</b> from ${plural(list.length, 'shot')}. Shots like these usually give about <b>${one(worth)}</b>, so ${Math.abs(d) < Math.max(1, Math.sqrt(worth) * .6) ? 'that is about right.' : d > 0 ? 'that is better than expected.' : who === 'them' ? 'you got off lightly.' : 'there were goals left on the table.'}</p>${shotLab(list, field(false), { ends: goalLines(field(false)) })}<p class="muted">Your team attacks to the right. ${why('shots', 'How is the chance worked out?')}</p>` : '<p class="muted">No shots in these games.</p>';
+    $('#shotbox').innerHTML = list.length ? `<p class="muted">${name} scored <b>${goals}</b> from ${plural(list.length, 'shot')}. Shots like these usually give about <b>${one(worth)}</b>, so ${Math.abs(d) < Math.max(1, Math.sqrt(worth) * .6) ? 'that is about right.' : d > 0 ? 'that is better than expected.' : who === 'them' ? 'you got off lightly.' : 'there were goals left on the table.'}</p><div id="shots3"></div><p class="muted">Your team attacks to the right. ${why('shots', 'How is the chance worked out?')}</p>` : '<p class="muted">No shots in these games.</p>';
+    if (list.length) view($('#shots3'), 'shots', { name: who + id, shots: list, f: field(false) }, 620);
   };
   voice(); trend(); shots(); kickoffs($('#kicks'), chosen, all);
   $('#scope').onchange = e => { location.hash = `#/coach/${e.target.value}/habits`; };
   app.onclick = e => {
-    const at = s => e.target.closest(s), m = at('[data-moments]'), c = at('[data-cell]'), fo = at('[data-focus]'), t = at('[data-trend]'), s = at('[data-ses]'), seg = at('[data-s]'), r = at('[data-r]'), b = at('#behind [data-k]');
-    if (b && !at('a')) toggle(b, perGame(all, b.dataset.k));
+    const at = s => e.target.closest(s), m = at('[data-moments]'), c = at('[data-cell]'), fo = at('[data-focus]'), t = at('[data-trend]'), seg = at('[data-s]');
     if (m) moments(m.dataset.moments, chosen);
     if (c) moments(c.dataset.cell, chosen.filter(g => g.id === c.dataset.g));
     const ev = at('[data-every]'); if (ev) { state.every = !state.every; app.querySelectorAll('.heatgrid tbody tr').forEach((r, i) => r.hidden = i >= TOP && !state.every); ev.textContent = everyText(habits.length); ev.setAttribute('aria-expanded', state.every); }
     if (at('[data-close]')) $('#moments').innerHTML = '';
     if (fo) { focus.set(focus.get() === fo.dataset.focus ? null : fo.dataset.focus); if (focus.get()) state.trend = focus.get(); const y = scrollY; coachPage(app, lib, id); scrollTo(0, y); }
     if (t) { state.trend = t.dataset.trend; trend(); $('#trendcard').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    if (s) location.hash = `#/coach/${s.dataset.ses}/habits`;
     if (seg) { state.shots = seg.dataset.s; shots(); }
-    if (r) { const box = $('#rdrill'), same = r.classList.contains('on'); app.querySelectorAll('.rrow.on').forEach(x => x.classList.remove('on')); box.innerHTML = same ? '' : `<div class="drill"><h3>${STATS[r.dataset.r][0]}</h3><p class="muted">${TIPS[r.dataset.r] || ''}</p>${perGame(all, r.dataset.r)}</div>`; if (!same) r.classList.add('on'); }
   };
 }

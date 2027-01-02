@@ -18,6 +18,7 @@ It also holds the website half of [Replay Copilot](#replay-copilot), an extra fo
 ![The queues page, with a match waiting for players to ready up](docs/img/queue.webp)
 
 Click a section to open it. Every player name in these pictures is made up. Ranks are plain badges here, and Rocket League's own on the live site.
+The pictures are from before the new look in 1.5.0.
 
 <details>
 <summary><b>Queues and teams</b></summary>
@@ -132,6 +133,7 @@ Live stats while you play. This needs the [Windows app](https://github.com/devma
 | `inhouse/lab`, `inhouse/static/lab` | Replay Copilot: reading replays, stats, and its pages |
 | `inhouse/static/lab/viewer.js`, `viewmenu.js`, `scene.js`, `lights.js` | The 3D replay: the player, its menu, the stadium and cars, and the light |
 | `inhouse/static/lab/shapes` | The stadium, car and ball models, with credits |
+| `charts` | Source of the graphs and the Queues page, in React and TypeScript. `npm install`, then `npm run build` or `npm test` |
 | `inhouse/pages` | The docs shown on the website |
 | `tests` | The tests |
 

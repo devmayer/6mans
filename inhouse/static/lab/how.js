@@ -37,7 +37,7 @@ function enlarge(from) {
   box.onpointermove = e => { if (!drag) return; const x = e.clientX - drag[0], y = e.clientY - drag[1]; if (Math.hypot(x, y) > 4) moved = true; box.scrollLeft = drag[2] - x; box.scrollTop = drag[3] - y; };
   box.onpointerup = e => { if (drag && !moved) { drag = null; zoom(false); moved = true; return; } drag = null; }; box.onpointercancel = () => { drag = null; };
   still.draggable = clip.draggable = false; const leave = () => d.close(); addEventListener('hashchange', leave, { once: true });
-  d.onclose = () => { removeEventListener('hashchange', leave); d.remove(); all[at]?.focus(); }; show(0); document.body.append(d); d.showModal();
+  d.onclose = () => { removeEventListener('hashchange', leave); setTimeout(() => d.remove(), 200); all[at]?.focus(); }; show(0); document.body.append(d); d.showModal();
 }
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-enlarge]'); if (b) enlarge(b); });
 export const preview = all => `<div class="previews">${shot('live-preview.webp', 1920, 1080, 'The live page during a match: score, roster, possession, a graph of the match, where shots come from, and boost.', 'Live match &amp; roster, in the app. You can move, resize and hide the cards.', 'live-preview.webm')}${all ? shot('insights-preview.webp', 2506, 1272, 'Insights: wins and losses, possession, and a graph of time on ball over 12 games.', 'Insights: pick a stat, click a game.') : ''}</div>`;

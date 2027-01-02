@@ -8,7 +8,7 @@ const PLACE = { site: '6mans.com', ball: 'ballchasing' };
 
 const risk = `<h3>${EPIC}Before you connect Epic</h3>
   <p>This is unofficial and not supported. The code was taken from open-source GitHub repos, and ours is going to be published as open source too if anyone would like to look.</p>
-  <details><summary>What the app does with your sign-in</summary><p>You sign in on Epic's own website, so the app never sees your password. The sign-in is saved encrypted on this PC, locked to your Windows account, and never sent to 6mans.com. The app only asks for your match history, only after you press a button for it, and never while Rocket League is open. For ranked matches you upload, everyone's rank in that match goes to 6mans.com too, without account IDs. Disconnect removes it from this PC.</p></details>
+  <details><summary>What the app does with your sign-in</summary><p>You sign in on Epic's own website, so the app never sees your password. The sign-in is saved encrypted on this PC, locked to your Windows account, and never sent to 6mans.com. The app only asks for your match history, when you press a button for it or after you close the game if you turn that on, and never while Rocket League is open. For ranked matches you upload, everyone's rank in that match goes to 6mans.com too, without account IDs. Disconnect removes it from this PC.</p></details>
   <label class="row"><input type="checkbox" data-ok> I understand this is unofficial and not supported</label>
   <div class="row"><button class="main" data-connect disabled>${EPIC}Connect Epic</button><button data-back>Cancel</button></div>`;
 
@@ -35,7 +35,7 @@ function lastMatch(s, wrong) {
   const m = s.last, what = `<p class="muted">${esc(m.mode)}${m.score ? `, ${m.score.join('–')}` : ''}, ${at(m.at)}</p>`, bad = wrong || s.bad, sorry = bad ? `<p class="bad" role="alert">${esc(bad)}</p>` : '', no = Object.entries(m.sent).filter(([, x]) => x.state !== 'sent').map(([w, x]) => `<p class="bad">${PLACE[w]}: ${esc(x.text)}</p>`).join('');
   const box = (title, text, buttons, more = '') => `<div class="card lost${m.state === 'sent' ? ' done' : ''}"><div role="status"><h3>${icon(m.state === 'sent' ? 'check' : 'send')}${title}</h3>${what}${text}</div><span class="row">${buttons}</span>${more}</div>`;
   const hide = s.on ? '<button data-open>Pick matches</button>' : '', stop = '<button data-do="unwant">Cancel</button>';
-  if (m.state === 'sent') return box('Your match is uploaded', '', links(m) + hide);
+  if (m.state === 'sent') return box('Your match is uploaded', '', links(m) + hide, alone(s));
   if (!m.places.length) return box('Upload your last match', '<p>Connect 6mans.com once. After that, it takes one click.</p>', `<a class="btn main" href="${esc(s.url)}/lab#/live/connect" target="_blank" rel="noopener">Connect 6mans.com</a>${hide}`);
   if (m.state === 'sending') return box('Uploading your match', '<progress></progress>', '');
   if (m.wanted && s.code) return box('One sign-in, then it uploads', '', '', `<div class="then">${code(s)}</div>`);
@@ -43,45 +43,54 @@ function lastMatch(s, wrong) {
   if (m.wanted && s.playing) return box('Close Rocket League, and it uploads', '<p>The app gets it from Epic by itself once the game is closed. You can keep playing first. Leave this app open.</p><p class="muted">Want it right now? Press Save Replay in the game.</p>', stop);
   if (m.wanted && !s.busy && bad) return box("That didn't work", `<p>${esc(s.say)}</p>${sorry}`, `<button class="main big" data-do="recent">${icon('again')}Try again</button>${stop}`);
   if (m.wanted) return box('Uploading your match', `${s.busy ? '<progress></progress>' : ''}<p>${esc(s.say || 'Trying again soon.')}</p>${sorry}`, stop);
-  return box(s.on ? 'Upload your recent matches' : 'Upload your last match', `<p>${s.on && !s.playing ? `Gets this one and any others you haven't sent, and uploads them to ${names(s.places)}.` : `It goes to ${names(m.todo)}.`}</p>${no || sorry}`, `<button class="main big" data-do="recent">${icon('send')}${s.on && !s.playing ? 'Upload my recent matches' : 'Upload this match'}</button>${hide}`, links(m) ? `<div class="then row">${links(m)}</div>` : '');
+  if (s.later) return waits(s, box, stop);
+  return box(s.on ? 'Upload your recent matches' : 'Upload your last match', `<p>${s.on ? `Gets this one and any others you haven't sent, and uploads them to ${names(s.places)}.${s.playing ? ' Press it now, and it starts once you close Rocket League.' : ''}` : `It goes to ${names(m.todo)}.`}</p>${no || sorry}`, `<button class="main big" data-do="recent">${icon('send')}${s.on ? 'Upload my recent matches' : 'Upload this match'}</button>${hide}`, (links(m) ? `<div class="then row">${links(m)}</div>` : '') + alone(s));
 }
+
+/** The switch that makes the button unnecessary. */
+const alone = s => s.on && s.places.length ? `<label class="row then"><input type="checkbox" data-auto${s.auto ? ' checked' : ''}> Upload my ranked and private matches by themselves when I close Rocket League</label>` : '';
+
+/** Pressed while the game was open. */
+const waits = (s, box, stop) => box(s.playing ? 'Close Rocket League, and they upload' : 'Uploading your matches', s.playing ? '<p>Got it. You can keep playing first. Leave this app open, and it starts by itself once the game is closed.</p>' : '<progress></progress>', stop);
 
 /** The same card when no match just ended, so the button is always in the same place. */
 function recent(s, wrong) {
-  const bad = wrong || s.bad, sorry = bad ? `<p class="bad" role="alert">${esc(bad)}</p>` : '', box = (title, text, buttons) => `<div class="card lost"><div role="status"><h3>${icon('send')}${title}</h3>${text}</div><span class="row">${buttons}</span></div>`;
+  const bad = wrong || s.bad, sorry = bad ? `<p class="bad" role="alert">${esc(bad)}</p>` : '', box = (title, text, buttons, more = '') => `<div class="card lost"><div role="status"><h3>${icon('send')}${title}</h3>${text}</div><span class="row">${buttons}</span>${more}</div>`;
   if (s.busy) return box('Uploading your matches', `<progress></progress><p>${esc(s.say)}</p>`, '');
+  if (s.later) return waits(s, box, '<button data-do="unwant">Cancel</button>');
   if (!s.places.length) return box('Upload your recent matches', '<p>Connect 6mans.com once. After that, it takes one click.</p>', `<a class="btn main big" href="${esc(s.url)}/lab#/live/connect" target="_blank" rel="noopener">Connect 6mans.com</a>`);
   if (!s.on) return box('Upload your recent matches', `<p>Connect Epic once. The app then gets the matches you played and uploads them, even ones you never saved.</p>${sorry}`, `<button class="main big" data-ask>${EPIC}Connect Epic</button>`);
-  return box('Upload your recent matches', `<p>${s.playing ? 'Close Rocket League first. Asking Epic while it\'s open could kick you out of a match.' : `Gets every match you haven't sent yet, and uploads them to ${names(s.places)}.`}</p>${s.say ? `<p>${esc(s.say)}</p>` : ''}${sorry}`, `<button class="main big" data-do="recent"${s.playing ? ' disabled' : ''}>${icon('send')}Upload my recent matches</button><button data-open>Pick matches</button>`);
+  return box('Upload your recent matches', `<p>Gets every match you haven't sent yet, and uploads them to ${names(s.places)}.${s.playing ? ' Press it now, and it starts once you close Rocket League.' : ''}</p>${s.say ? `<p>${esc(s.say)}</p>` : ''}${sorry}`, `<button class="main big" data-do="recent">${icon('send')}Upload my recent matches</button><button data-open>Pick matches</button>`, alone(s));
 }
 
 export function pickerCard(box, missed) {
   let last = null, reading = false, open = false, drawn = '', to = null, wrong = ''; const ticked = new Set();
-  const act = (say, more = {}) => async () => { wrong = ''; try { last = await send('picker', { do: say, ...more }); } catch (x) { wrong = x.message; } drawn = ''; draw(); };
+  const act = (say, more = {}) => async () => { wrong = ''; try { last = await send('picker', { do: say, ...more }); } catch (x) { wrong = x.message; } drawn = ''; missed.dataset.was = '-'; draw(); }; // both are drawn again, so a pressed button never stays gray
 
   function matches(s, places) {
-    const rows = s.matches, can = rows.filter(m => m.ready), wait = s.busy || s.playing;
+    const rows = s.matches, can = rows.filter(m => m.ready), wait = s.busy;
     for (const id of ticked) if (!can.some(m => m.id === id)) ticked.delete(id);
     to = to || new Set(places);
     for (const w of to) if (!places.includes(w)) to.delete(w);
-    const off = x => x ? ' disabled' : '', fresh = can.filter(m => [...to].some(w => !m.sent[w])); // one that was refused is only tried again when it's ticked
+    const off = x => x ? ' disabled' : '';
     return `<div class="dh"><h3>${EPIC}Your last 20 matches</h3><button data-shut>Close</button></div>
-      ${s.playing ? '<p class="muted">Close Rocket League to use this. Asking while it\'s open could kick you out of a match.</p>' : '<p>These come directly from Epic: your last 20 matches, even ones you never saved. <b>You pick what uploads, and where.</b></p>'}
+      ${s.later ? '<p><b>Got it.</b> They upload once you close Rocket League. Leave this app open. <button data-do="unwant">Cancel</button></p>' : s.playing ? '<p>Rocket League is open, so the newest matches aren\'t listed yet. Press a button now, and it starts once you close the game.</p>' : '<p>These come directly from Epic: your last 20 matches, even ones you never saved. <b>You pick what uploads, and where.</b></p>'}
       ${places.length ? `<div class="row"><span>Send to</span>${places.map(w => `<label><input type="checkbox" data-to="${w}"${to.has(w) ? ' checked' : ''}> ${PLACE[w]}</label>`).join('')}</div><p class="muted">Who can see them follows what you picked above for each place.</p>`
       : `<p>There's nowhere to send them yet. Press <b>Settings</b> at the top to connect 6mans.com or ballchasing.</p>`}
-      <div class="row"><button class="${ticked.size ? '' : 'main'}" data-import${off(wait || !to.size || s.listed && rows.length && !fresh.length)}>Upload all new ones</button>
-        <button data-do="look"${off(wait)}>${rows.length ? 'Refresh the list' : 'Pick which ones'}</button></div>
+      <div class="row"><button class="${ticked.size ? '' : 'main'}" data-import${off(wait || !to.size)}>Upload all new ones</button>
+        ${s.playing ? '' : `<button data-do="look"${off(wait)}>${rows.length ? 'Refresh the list' : 'Pick which ones'}</button>`}</div>
       ${rows.length ? `<div class="plist">${rows.map(m => row(m, ticked.has(m.id))).join('')}</div>
-        <div class="row"><button class="${ticked.size ? 'main' : ''}" data-send${off(wait || !ticked.size || !to.size)}>Send ${ticked.size || ''} ticked</button><button data-all${off(wait)}>${ticked.size === can.length ? 'Untick all' : 'Tick all'}</button></div>` : ''}`;
+        <div class="row">${ticked.size ? `<button class="main" data-send${off(wait || !to.size)}>Send ${ticked.size} ticked</button>` : ''}<button data-all${off(wait)}>${ticked.size === can.length ? 'Untick all' : 'Tick all'}</button></div>` : ''}`;
   }
 
   /** Every button in either card. Both are drawn again when something changes, so this runs each time. */
   function wire(root) {
     const s = last, all = (k, f) => root.querySelectorAll(k).forEach(f), on = (k, f) => all(k, b => b.onclick = () => { b.disabled = true; f(); });
-    on('[data-ask]', () => { reading = true; draw(); }); on('[data-open]', () => { open = true; draw(); }); on('[data-shut]', () => { open = false; draw(); });
+    on('[data-ask]', () => { reading = true; draw(); }); on('[data-open]', () => { open = true; if (s.on && s.old && !s.playing && !s.busy) act('look')(); else draw(); }); on('[data-shut]', () => { open = false; draw(); });
     on('[data-back]', () => { wrong = ''; reading = false; if (root === missed) act('unwant')(); else draw(); });
     all('[data-ok]', b => b.onchange = () => { root.querySelector('[data-connect]').disabled = !b.checked; });
     on('[data-connect]', () => { if (root.querySelector('[data-ok]').checked) act('connect', { accepted: true })().then(() => { if (!wrong) reading = false; }); });
+    all('[data-auto]', b => b.onchange = () => { b.disabled = true; act('auto', { on: b.checked })(); });
     all('[data-do]', b => b.onclick = () => { b.disabled = true; act(b.dataset.do)(); });
     all('[data-id]', b => b.onchange = () => { ticked[b.checked ? 'add' : 'delete'](b.dataset.id); draw(); });
     all('[data-to]', b => b.onchange = () => { to[b.checked ? 'add' : 'delete'](b.dataset.to); draw(); });

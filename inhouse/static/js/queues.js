@@ -2,55 +2,6 @@
 /* When queues really fill up, by weekday and hour where the viewer is. Fetched now and then, since it hardly changes. */
 let fillTimes = null;
 async function loadTimes() { if (!fillTimes || Date.now() - fillTimes.got > 600000) fillTimes = { ...await api("/api/times"), got: Date.now(), from: base() }; }
-function bestTimes(d) {
-  if (!d || d.from !== base()) return "";
-  const names = Object.entries(d.queues).filter(([id]) => d.fills.some(f => f[0] === +id)), only = names.some(([id]) => +id === page.times) ? page.times : 0;
-  const list = d.fills.filter(f => !only || f[0] === only); if (d.fills.length < 5) return "";
-  const heat = Array.from({ length: 7 }, () => Array(24).fill(0)); for (const [, t] of list) { const x = new Date(t * 1000); heat[x.getDay()][x.getHours()]++; }
-  const top = Math.max(...heat.flat()), hours = Array.from({ length: 24 }, (_, i) => heat.reduce((a, row) => a + row[i], 0)), days = heat.map(row => row.reduce((a, v) => a + v, 0));
-  const now = new Date(), today = now.getDay(), day = page.day === "all" || page.day === "week" ? page.day : page.day == null ? today : +page.day;
-  const long = i => new Date(2023, 0, 1 + i).toLocaleDateString([], { weekday: "long" }), to = (a, b) => `${hourName(a % 24)} to ${hourName(b % 24)}`;
-  // The best hour of the next 24. The same hour on other days counts a little, since one weekday alone has few queues.
-  const score = (d, hr) => heat[d][hr] + hours[hr] / 7, ahead = Array.from({ length: 24 }, (_, i) => { const x = new Date(now); x.setHours(now.getHours() + i, 0, 0, 0); return [score(x.getDay(), x.getHours()), x, i]; });
-  const [, next, off] = ahead.reduce((a, b) => b[0] > a[0] ? b : a), nextDay = next.getDay() === today ? "today" : "tomorrow";
-  const row = day === "all" ? hours : heat[day] || hours, most = Math.max(...row), run = i => row[i] + (row[i + 1] || 0) + (row[i + 2] || 0), at = row.reduce((a, _, i) => i < 22 && run(i) > run(a) ? i : a, 0);
-  const where = day === "all" ? "any day" : `${long(day)}s`, weeks = d.days / 7, dayTop = Math.max(...days);
-  const pick = (k, label, share, tip) => h`<button type="button" data-act="timesday" data-arg="${k}" aria-pressed="${k === day}" data-tip="${tip}"><span>${label}</span>${share == null ? "" : h`<i style="--s:${Math.round(100 * share)}%"></i>`}</button>`;
-  return h`<section class="times"><h2>Best times to queue</h2>
-    <p class="nextup">${off ? h`Next good time: <b>${nextDay} at ${hourName(next.getHours())}</b> <span class="muted">in about ${count(off, "hour")}</span>` : h`<b>Now is a good time.</b> <span class="muted">This is the busiest hour of the next 24</span>`}</p>
-    ${names.length > 1 ? h`<div class="chips">${[[0, "All queues"], ...names].map(([id, name]) => h`<button type="button" class="chip" data-act="times" data-arg="${id}" aria-pressed="${+id === only}">${name}</button>`)}</div>` : ""}
-    <div class="daypick" role="group" aria-label="Day">${days.map((v, i) => pick(i, i === today ? "Today" : dayName(i), dayTop ? v / dayTop : 0, `${long(i)}: ${count(v, "queue")} filled`))}${pick("all", "Any day", null, "Every day added together")}${pick("week", "Whole week", null, "Every day and hour at once")}</div>
-    ${day === "week" ? h`<div class="heat" role="img" aria-label="How many queues filled by weekday and hour">${heat.map((r, i) => h`<span>${dayName(i)}</span>${r.map((v, j) => h`<i class="${v ? "on" : ""}" ${v ? new Safe(`style="--a:${(0.2 + 0.8 * v / top).toFixed(2)}"`) : ""} data-tip="${dayName(i)} ${hourName(j)}: ${v ? count(v, "queue") + " filled" : "none filled"}"></i>`)}`)}<span></span>${[0, 6, 12, 18].map(i => h`<small>${hourName(i)}</small>`)}</div>`
-    : most ? h`<p class="says"><b>${to(at, at + 3)}</b> is best on ${where}. ${count(run(at), "queue")} filled then in the last ${d.days} days${day === "all" ? "" : `, about ${(run(at) / weeks).toFixed(1).replace(/\.0$/, "")} each ${long(day)}`}.</p>
-      <div class="hoursbars" role="img" aria-label="Queues filled by hour on ${where}">${row.map((v, i) => h`<div class="${i >= at && i < at + 3 ? "good" : ""}${i === now.getHours() && (day === today || day === "all") ? " now" : ""}" data-tip="${to(i, i + 1)}: ${v ? `${count(v, "queue")} filled` : "none filled"}"><em>${v === most ? v : ""}</em><i style="--s:${Math.round(100 * v / most)}%"></i><small>${i % 3 ? "" : hourName(i)}</small></div>`)}</div>`
-    : h`<p class="says">No queues filled on ${where} in the last ${d.days} days.</p>`}
-    <p class="muted small">From ${count(list.length, "queue")} that filled in the last ${d.days} days. Times are in your timezone.${day === "week" ? " Brighter means more." : " The brighter bars are the best three hours."}</p></section>`;
-}
-/* A match being played, above the queues. The whole card opens it. */
-function playCard(m) {
-  const on = m.phase === "live", picked = m.players.some(p => p.team !== null), names = list => list.map(p => h`<span>${avatar(p)}${p.name}${real(p, m.players.length / 2)}</span>`);
-  return h`<article class="play"><div class="row"><h3><a class="over" href="/match/${m.id}">${m.queue} #${m.id}</a></h3>${S.me && m.players.some(p => p.id === S.me.id) ? h`<span class="mvp">You're in this one</span>` : ""}<span class="grow"></span><span class="now">${on ? h`<i class="beat"></i>` : ""}${upFrom(on ? m.live_at : m.created_at)}</span></div>
-    <p class="muted small">${PHASE[m.phase]}${m.map ? `, ${m.map}` : ""}</p>
-    ${picked ? h`<div class="duo">${[0, 1].map(t => h`<div class="t${t}"><b>${TEAMS[t]}${m.skill[t] ? h` <small>${m.skill[t]}</small>` : ""}</b>${names(m.players.filter(p => p.team === t))}</div>`)}</div>${m.players.some(p => p.team === null) ? h`<div class="pool">${names(m.players.filter(p => p.team === null))}</div>` : ""}` : h`<div class="pool">${names(m.players)}</div>`}</article>`;
-}
-function home() {
-  const mine = S.me && S.me.match;
-  return h`<h1>Queues</h1>${S.me && S.me.party.length > 1 ? h`<p class="muted">Your party: ${S.me.party.map(p => p.name).join(", ")}. When one of you joins a queue, everyone does.</p>` : ""}
-  ${S.active.length ? h`<section class="inplay"><h2>Matches in play</h2><div class="plays">${[...S.active].sort((a, b) => (mine ? (b.id === mine.id) - (a.id === mine.id) : 0) || b.id - a.id).map(playCard)}</div></section>` : ""}
-  ${S.queues.length ? h`<div class="queues" style="margin-top:18px">${S.queues.map(q => {
-    const inIt = S.me && q.players.some(p => p.id === S.me.id), n = q.players.length;
-    return h`<article class="queue"><div class="head"><div><h2>${q.name}</h2><span class="muted small">${q.config.team_size}v${q.config.team_size}, ${q.config.team_size === 1 ? "" : { balanced: "balanced teams, ", random: "random teams, ", captains: "captains pick teams, ", vote: "captains or random by vote, " }[q.config.team_mode]}season ${q.season}${q.config.locked ? ", locked by staff" : ""}</span>${n ? h`<span class="wait small" data-tip="How long the first player in line has been waiting">Waiting ${upFrom(waited(q))}</span>` : ""}</div>
-      <span class="num" style="font-size:1.4rem" data-bump="q${q.id}">${n}/${q.size}</span>
-      ${S.demo && S.me && !mine ? btn("Fill with bots", "fill", q.id) : ""}
-      ${!S.me ? "" : inIt ? btn("Leave queue", "leave", q.id) : h`<button type="button" class="go" data-act="join" data-arg="${q.id}" ${mine || q.config.locked ? new Safe("disabled") : ""}>Join queue</button>`}</div>
-      ${S.me && S.me.ranks[q.id] ? myRank(S.me.id, S.me.ranks[q.id]) : ""}
-      <div class="seats">${q.players.map(p => h`<div class="seat" data-move="q${q.id} ${p.id}">${who(p, "", q.config.team_size)}<span class="end">${p.mmr}</span></div>`)}
-      ${Array.from({ length: Math.max(0, q.size - n) }, () => h`<div class="seat empty">Open spot</div>`)}</div></article>`;
-  })}</div>` : h`<p class="muted">There are no queues yet. ${S.me && S.me.staff ? h`<a href="/admin">Create the first one</a>.` : "Ask a staff member to create one."}</p>`}
-  ${bestTimes(fillTimes)}
-  ${S.recent.length ? h`<section><h2>Latest results</h2>${S.recent.map(game)}</section>` : ""}`;
-}
-
 /* Staff and the Replay Copilot role can open each game in 3D. A new game takes the server a little while to read. */
 function labLinks(m) {
   const d = page.lab; if (!d) return "";

@@ -2,7 +2,8 @@
 // (https://github.com/riddheshMarkandeya/Grindlog, MIT, see vendor/grindlog.LICENSE), reading replays instead of the live Stats API.
 import { placeLinks, gainCards, gainChips, rankChip } from './rankcards.js';
 import { perGame, toggle } from './drill.js';
-import { versus, mountShare, goalMap } from './versus.js';
+import { playerFace, mountShare, goalMap } from './versus.js';
+import { view } from './view.js';
 import { shareDialog } from './share.js';
 import { flow, swing, swings, swingTag } from './swings.js';
 import { $, esc, SITE, clock, mean, STATS, fmt, pips, won, when, per5, has, sd } from './util.js';
@@ -58,8 +59,6 @@ function stoodOut(ses, all) {
 }
 const mates = (gs, me) => { const m = new Map(); for (const g of gs) for (const p of g.players) if (p.team === g.team && p.id !== me) (m.get(p.id) || m.set(p.id, { p, gs: [] }).get(p.id)).gs.push(g); return [...m.values()].sort((a, b) => b.gs.length - a.gs.length); };
 const playlists = gs => { const m = {}; gs.forEach(g => m[g.playlist] = (m[g.playlist] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([p, k]) => `${esc(p)}${k > 1 ? ` (${k})` : ''}`).join(', '); };
-const line = p => ({ score: p.b[0], goals: p.b[1], assists: p.b[2], saves: p.b[3], shots: p.b[4] });
-const LINE = ['score', 'goals', 'assists', 'saves', 'shots'];
 
 export function sessionPage(app, lib, id) {
   const games = lib.games.filter(g => g.team != null), all = sessions(games);
@@ -93,18 +92,11 @@ export function sessionPage(app, lib, id) {
 export function playerPage(app, lib, id, showReplays) {
   const games = lib.games.filter(g => g.team != null && g.players.some(p => p.id === id)), them = g => g.players.find(p => p.id === id);
   if (!games.length || id === lib.me) { app.innerHTML = `<div class="card empty">${SITE && id.startsWith('discord:') ? `<p>You haven't played a game with a replay together yet.</p><a class="btn" href="/player/${esc(id.slice(8))}">Back to their 6Mans profile</a>` : 'Player not found in your games.'}</div>`; return; }
-  const withs = games.filter(g => them(g).team === g.team), against = games.filter(g => them(g).team !== g.team);
-  const modes = {}; withs.forEach(g => (modes[mode(g)] ||= []).push(g));
-  const compare = Object.entries(modes).sort((a, b) => b[1].length - a[1].length).map(([m, gs]) => {
-    const ids = new Set(gs.map(g => g.id)), rest = lib.games.filter(g => g.team != null && mode(g) === m && !ids.has(g.id)), a = record(gs), b = record(rest), z = twoRates(a, b);
-    const total = k => bySum(gs, g => g.players.filter(p => p.team === g.team).reduce((x, p) => x + line(p)[k], 0)), share = (k, f) => { const t = total(k); return t ? Math.round(100 * bySum(gs, f) / t) + '%' : '-'; };
-    const say = n(a) < MIN_N || n(b) < MIN_N ? 'Too few games to compare win rates.' : Math.abs(z) < NOISE_Z ? 'The win-rate difference is within normal swings.' : `You win clearly ${z > 0 ? 'more' : 'less'} with them.`;
-    return `<h3 style="margin-top:20px">${esc(m)}</h3>${table(['Per game', 'You, with them', 'You, without them', 'Them, with you', 'Your share of the team', 'Their share'], [`<tr><td>Win rate</td><td>${pct(a)} <span class="muted">(${rec(a)})</span></td><td>${pct(b)} <span class="muted">(${rec(b)})</span></td><td></td><td></td><td></td></tr>`, ...LINE.map(k => `<tr><td>${STATS[k][0]}</td><td>${fmt(k, mean(gs.map(g => g.me[k])), 1)}</td><td>${rest.length ? fmt(k, mean(rest.map(g => g.me[k])), 1) : '-'}</td><td>${fmt(k, mean(gs.map(g => line(them(g))[k])), 1)}</td><td>${share(k, g => g.me[k])}</td><td>${share(k, g => line(them(g))[k])}</td></tr>`)])}<p class="muted">${say}</p>`;
-  }).join('');
-  const name = them(games[0]).name;
+  const name = them(games[0]).name, five = p => p.b.slice(0, 5), top = (g, p) => +(g.winner === p.team && g.players.filter(x => x.team === p.team).every(x => x.b[0] <= p.b[0])), stat = (g, p) => p ? [...five(p), top(g, p)] : [0, 0, 0, 0, 0, 0], my = g => g.players.find(p => p.id === lib.me), ids = new Set(games.map(g => g.id));
   app.innerHTML = `<h1 class="vname"><span id="vface"></span>${esc(name)}</h1><div class="row"><a class="btn" href="#/players">All players</a>${SITE ? `<a class="btn" href="/player/${esc(id.replace('discord:', ''))}">6Mans profile</a>` : ''}<button id="showgames">Show ${s(games.length, 'replay')}</button></div>
-    ${SITE ? '<div id="six"></div>' : ''}<div id="versus"></div>
-    ${withs.length ? `<h2>Playing together</h2><p class="muted">"Without them" is your other games of the same type.</p>${compare}` : ''}
-    ${against.length ? `<h2>Against each other</h2>${table(['Per game', 'You', 'Them'], LINE.map(k => `<tr><td>${STATS[k][0]}</td><td>${fmt(k, mean(against.map(g => g.me[k])), 1)}</td><td>${fmt(k, mean(against.map(g => line(them(g))[k])), 1)}</td></tr>`))}` : ''}`;
-  $('#showgames').onclick = () => showReplays(id); versus($('#versus'), lib, id);
+    ${SITE ? '<div id="mmr"></div>' : ''}<div id="pair"></div>`;
+  view($('#pair'), 'player', { name, games: games.map(g => ({ id: g.id, at: g.epoch, mode: mode(g), size: g.size, with: them(g).team === g.team, won: won(g), us: g.score[g.team], them: g.score[1 - g.team], ot: !!g.overtime, time: g.duration, swing: swing(g)?.kind || '', you: stat(g, my(g)), other: stat(g, them(g)),
+    team: g.players.filter(p => p.team === g.team).map(p => stat(g, p)).reduce((a, x) => a.map((v, i) => v + x[i]), [0, 0, 0, 0, 0, 0]) })), rest: lib.games.filter(g => g.team != null && !ids.has(g.id) && my(g)).map(g => ({ mode: mode(g), won: won(g), you: stat(g, my(g)) })) }, 1100);
+  playerFace($('#vface'), them(games[0]));
+  $('#showgames').onclick = () => showReplays(id);
 }

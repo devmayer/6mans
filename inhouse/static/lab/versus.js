@@ -1,9 +1,10 @@
 // People you play with and against, who does what on the team, and where the goals came from.
-import { $, esc, SITE, clock, won, pips } from './util.js';
-import { loadBoard, face, ICON } from './board.js';
+import { $, esc, SITE, won } from './util.js';
+import { loadBoard, face } from './board.js';
 import { field } from './replay.js';
-import { swings, swingTag } from './swings.js';
-import { shotLab, goalLines, at } from './shots.js';
+import { swings } from './swings.js';
+import { at } from './shots.js';
+import { view } from './view.js';
 
 const day = e => new Date(e * 1000).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }), KM = .036, sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
 const rec = gs => gs.reduce((r, g) => { const w = won(g); if (w != null) r[w ? 0 : 1]++; return r; }, [0, 0]), text = ([w, l]) => w + l ? `${w}–${l}` : '–', rate = ([w, l]) => w + l ? `${Math.round(100 * w / (w + l))}%` : '–';
@@ -13,7 +14,6 @@ const best = (g, team = g.winner) => team == null ? null : g.players.filter(p =>
 const streak = gs => { const d = gs.filter(g => won(g) != null); if (!d.length) return '–'; let n = 0; while (n < d.length && won(d[n]) === won(d[0])) n++; return `${n} ${won(d[0]) ? 'W' : 'L'}`; };
 const topRun = gs => { let k = 0, top = 0; for (const g of gs) { k = won(g) ? k + 1 : 0; top = Math.max(top, k); } return top; };
 const span = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.round(s / 60)} min`;
-const tile = (icon, v, name, sub) => `<div class="ptile"><b>${icon ? ICON[icon] : ''}${v}</b><span>${name}</span><small>${sub}</small></div>`;
 const pictures = async () => { try { return SITE ? await loadBoard() : null; } catch { return null; } };
 const pic = (d, p, cls) => face(d || { people: {} }, p.id.replace(/^discord:/, ''), cls, p.name);
 
@@ -47,23 +47,8 @@ export async function peoplePage(app, lib, current, ranks) {
   if (!all.length) return; draw(); $('#pq').oninput = () => { shown = 24; draw(); }; app.onclick = e => { const b = e.target.closest('[data-sort]'); if (b) { sort = b.dataset.sort; shown = 24; draw(); } if (e.target.closest('#pmore')) { shown += 24; draw(); } };
 }
 
-/** The slanted scoreboard, tiles and match tables at the top of one player's page. */
-export async function versus(el, lib, id) {
-  const games = lib.games.filter(g => g.team != null && g.players.some(p => p.id === id)), them = g => g.players.find(p => p.id === id), my = g => g.players.find(p => p.id === lib.me);
-  const w = games.filter(g => them(g).team === g.team), a = games.filter(g => them(g).team !== g.team), who = them(games[0]), rw = rec(w), ra = rec(a), otw = w.filter(g => g.overtime), ota = a.filter(g => g.overtime);
-  const big = a.filter(won).sort((x, y) => Math.abs(y.score[0] - y.score[1]) - Math.abs(x.score[0] - x.score[1]))[0], mv = p => a.filter(g => best(g) === p).length, name = esc(who.name);
-  const last = [w[0] && `last together ${day(w[0].epoch)}`, a[0] && `last against ${day(a[0].epoch)}`].filter(Boolean).join(', ');
-  el.innerHTML = `<div class="slant"><div class="sl one"><small>Together</small><b>${text(rw)}</b></div><div class="smid"><b>${rate(rw)} <i>/</i> ${rate(ra)}</b><small>won with / against</small></div><div class="sl two"><b>${text(ra)}</b><small>Head to head</small></div></div><p class="muted mid">Your wins and losses. ${last[0].toUpperCase()}${last.slice(1)}.</p>
-    <div class="grid two versus-cols"><section class="onteam"><h2>On your team</h2>${w.length ? `<div class="ptiles">${tile('streak', streak(w), 'current streak', 'together')}${tile('score', topRun(w), 'best win streak', 'together')}${tile('long', span(sum(w, g => g.duration)), 'played together', `${w.length} game${w.length === 1 ? '' : 's'}`)}${tile('time', text(rec(otw)), 'overtime', otw.length ? `${rate(rec(otw))} won` : 'none yet')}${tile('', `${swings(w).comeback} / ${swings(w).throw}`, 'comebacks / throws', 'from 3 or more goals')}</div><div id="vshare"></div>${log(w, lib.me, id, name)}` : '<p class="muted">You haven\'t been teammates yet.</p>'}</section>
-    <section class="onother"><h2>On the other team</h2>${a.length ? `<div class="ptiles">${tile('streak', streak(a), 'current streak', 'against them')}${tile('crown', `${mv(lib.me)}–${mv(id)}`, 'MVPs', 'you – them')}${tile('goal', `${sum(a, g => my(g).b[1])}–${sum(a, g => them(g).b[1])}`, 'goals', 'you – them')}${tile('time', text(rec(ota)), 'overtime', ota.length ? `${rate(rec(ota))} won` : 'none yet')}${tile('', `${swings(a).comeback} / ${swings(a).throw}`, 'comebacks / throws', 'from 3 or more goals')}${big ? tile('', `+${Math.abs(big.score[0] - big.score[1])}`, 'biggest win', day(big.epoch)) : ''}</div>${log(a, lib.me, id, name)}` : '<p class="muted">You haven\'t faced each other yet.</p>'}</section></div>`;
-  if (w.length) mountShare($('#vshare', el), w, lib.me, id, name);
-  el.onclick = e => { const b = e.target.closest('[data-page]'); if (!b) return; const box = b.closest('.vlog'), rows = [...box.querySelectorAll('tbody tr')], at = Math.max(0, +box.dataset.at + +b.dataset.page * 10); box.dataset.at = at; rows.forEach((r, i) => { r.hidden = i < at || i >= at + 10; }); box.querySelector('[data-page="-1"]').disabled = !at; box.querySelector('[data-page="1"]').disabled = at + 10 >= rows.length; box.querySelector('.vsay').textContent = `${at + 1}–${Math.min(rows.length, at + 10)} of ${rows.length}`; };
-  const d = await pictures(), h = $('#vface'); if (h) h.innerHTML = pic(d, who, 'lg');
-}
-function log(gs, me, id, name) {
-  const cells = (g, p) => { const x = g.players.find(q => q.id === p); return x ? [0, 1, 2, 3, 4].map(i => `<td class="${i ? '' : 'sep'}">${x.b[i]}${!i && best(g) === p ? ' ★' : ''}</td>`).join('') : '<td class="sep" colspan="5">-</td>'; }, heads = ['Pts', 'G', 'A', 'Sv', 'Sh'].map((t, i) => `<th class="${i ? '' : 'sep'}">${t}</th>`).join('');
-  return `<h3>Game by game</h3><div class="card vlog" data-at="0"><div class="scroll"><table data-fixed><thead><tr><th></th><th></th><th colspan="5" class="sep">You</th><th colspan="5" class="sep">${name}</th></tr><tr><th>Game</th><th></th>${heads}${heads}</tr></thead><tbody>${gs.map((g, i) => `<tr${i > 9 ? ' hidden' : ''}><td><a class="ln" href="#/replay/${esc(g.id)}">${day(g.epoch)}</a> <span class="muted">${g.size}v${g.size}</span> ${swingTag(g)}</td><td class="${won(g) ? 'win' : 'loss'}">${won(g) == null ? '-' : won(g) ? 'W' : 'L'}</td>${cells(g, me)}${cells(g, id)}</tr>`).join('')}</tbody></table></div><p class="muted vfoot">${gs.length > 10 ? `<button data-page="-1" disabled>Newer</button><span class="vsay">1–10 of ${gs.length}</span><button data-page="1">Older</button>` : ''}<span>★ MVP</span></p></div>`;
-}
+/** Someone's picture, or their first letter. */
+export async function playerFace(box, p) { const d = await pictures(); if (box?.isConnected) box.innerHTML = pic(d, p, 'lg'); }
 
 const ROWS = [['Points', 0], ['Goals', 1], ['Assists', 2], ['Saves', 3], ['Shots', 4], ['MVPs', -1]];
 /** Your part of what the team did. With `id`, also theirs. */
@@ -86,6 +71,7 @@ export function goalMap(games) {
   if (!list.length) return '';
   const zone = l => { const c = [0, 0, 0]; l.forEach(s => c[s.far < 2560 ? 0 : s.far < 5120 ? 1 : 2]++); return c; }, us = list.filter(s => s.ours), them = list.filter(s => !s.ours);
   const strip = (t, l, c) => { const z = zone(l), n = l.length || 1; return `<div><b>${t}: ${l.length}</b> <span class="muted">${l.filter(s => s.z > 400).length} aerial</span><div class="zones" style="--c:${c}">${z.map((v, i) => v ? `<i class="z${i}" style="flex:${v / n}"></i>` : '').join('')}</div><small class="muted">${z[0]} close, ${z[1]} middle, ${z[2]} long</small></div>`; };
-  const shots = [...list].sort((a, b) => a.g.epoch - b.g.epoch || a.rt - b.rt).map(s => ({ ...s, out: 'goal', side: s.ours ? 0 : 1, ring: s.ours && !s.mine, group: s.mine ? 'mine' : s.ours ? 'mate' : 'them', who: s.mine ? 'You' : s.ours ? 'Teammate' : 'Opponent', aerial: s.z > 400, at: at(s.rt, day(s.g.epoch)), go: `href="#/replay/${esc(s.g.id)}/${s.rt}"` }));
-  return `<div class="card gmap">${shotLab(shots, f, { groups: [['mine', 'Your goals'], ['mate', "Teammates' goals"], ['them', 'Conceded']], ends: goalLines(f), extra: `<div class="grid two">${strip('Scored', us, 'var(--blue)')}${strip('Conceded', them, 'var(--orange)')}</div>` })}<p class="muted">Your team attacks to the right. Each mark is the scorer's last touch.</p></div>`;
+  const shots = [...list].sort((a, b) => a.g.epoch - b.g.epoch || a.rt - b.rt).map(s => ({ ...s, out: 'goal', side: s.ours ? 0 : 1, ring: s.ours && !s.mine, group: s.mine ? 'mine' : s.ours ? 'mate' : 'them', who: s.mine ? 'You' : s.ours ? 'Teammate' : 'Opponent', aerial: s.z > 400, at: at(s.rt, day(s.g.epoch)), href: `#/replay/${esc(s.g.id)}/${s.rt}` }));
+  requestAnimationFrame(() => { const el = document.querySelector('#gmap3'); if (el) view(el, 'shots', { name: games[0].id + games.length, shots, f, groups: [['mine', 'Your goals'], ['mate', "Teammates' goals"], ['them', 'Conceded']], extra: `<div class="grid two">${strip('Scored', us, 'var(--blue)')}${strip('Conceded', them, 'var(--orange)')}</div>` }, 620); });
+  return '<div class="card gmap"><div id="gmap3"></div><p class="muted">Your team attacks to the right. Each mark is the scorer\'s last touch.</p></div>';
 }

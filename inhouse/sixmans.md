@@ -1,5 +1,13 @@
 # What the bot posts in 6mans-log. Newest first. Each heading is posted once, so add a new heading for each update. Only 6mans itself: nothing about Replay Copilot, its app or its help pages goes here.
 
+## 6mans.com has a new look
+
+- **One menu on the left** on every page. It stays put, folds to icons, and turns into a top bar on phones.
+- **Queues** are rebuilt: you see every queue, who is in it and how full it is at a glance, and it updates by itself.
+- **New front page** if you aren't signed in, with all ten ways six players can be split into teams.
+- **Player pages** have an MMR graph for 6mans and for ranked. Point at a match to see it, click to open it.
+- Numbers that were on several pages now have one place. Pages use the full width of your screen and work on phones.
+
 ## 6mans: a spam check on the support form
 
 - If you aren't signed in, [Contact support](/support) asks you to tick a box from Cloudflare first. Signed-in people never see it.

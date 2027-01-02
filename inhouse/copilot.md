@@ -1,5 +1,15 @@
 # What the bot posts in copilot-log. Newest first. Each heading is posted once, so add a new heading for each update.
 
+## Replay Copilot: new graphs everywhere
+
+- **Why you win** is new. It lists what is different in the games you win, biggest gap first. Pick one to see every game, and how it moves over time. It replaces Wins vs losses and Over time.
+- **Recap** puts a session next to your usual, and only compares 2v2 with 2v2.
+- **Under pressure** shows your win rate after the first goal, two goals up or down, in overtime and late in a session, and how much of it could be luck.
+- **My stats in 3D**: your whole season, with boost routes, every shot and every score.
+- **Match pages**: one timeline for boost, speed and everything that happened, shots on a field you can turn, and team against team by topic.
+- **3D replays**: smoother cars and camera, and 4v4 games use the bigger 4v4 field.
+- **My games** has a search box and stays fast with hundreds of games.
+
 ## Replay Copilot: real names instead of long codes
 
 - Fixed: in some private matches Rocket League saves an account code where the player's name should be, and the site showed that code. It now shows the name from your other games with that player, or "Unnamed" when there isn't one.

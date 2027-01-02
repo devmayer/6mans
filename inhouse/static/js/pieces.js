@@ -47,7 +47,7 @@ function game(m) {
 
 // Discord drops a picture once someone changes theirs. Show their initial until the bot has the new one.
 document.addEventListener("error", e => {
-  if (!e.target.matches || !e.target.matches("img.av")) return;
+  if (!e.target.matches || !e.target.matches("img.av") || e.target.closest(".rq")) return;   // React swaps its own
   const s = document.createElement("span"); s.className = "av"; s.style.background = "#5b6478"; s.setAttribute("aria-hidden", "true");
   s.textContent = (e.target.closest(".who,.row,.msg")?.querySelector("b,h2")?.textContent || "?")[0]; e.target.replaceWith(s);
 }, true);

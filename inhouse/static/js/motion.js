@@ -21,7 +21,7 @@ function closing(el, html) {
 }
 /* What's on the page before a drawing:
    data-slide opens and closes, data-row glides within its table, data-move glides anywhere on the page,
-   data-bump gives a nudge when its value changes, data-trace draws in once, data-phase is where a match is. */
+   data-bump gives a nudge when its value changes, data-phase is where a match is. */
 const spot = x => { const r = x.getBoundingClientRect(), from = x.dataset.row ? x.parentElement.getBoundingClientRect() : { left: 0, top: 0 }; return { x: r.left - from.left, y: r.top - from.top, w: r.width, seen: r.bottom > -100 && r.top < innerHeight + 100 }; };
 const keyed = (el, k) => [...el.querySelectorAll(`[data-${k}]`)];
 const places = el => [...keyed(el, "row"), ...keyed(el, "move")];
@@ -30,7 +30,7 @@ const value = x => x.dataset.value ?? x.textContent;
 function snapshot(el) {
   return {
     slides: new Map(keyed(el, "slide").map(x => [x.dataset.slide, x.offsetHeight])), places: new Map(places(el).map(x => [placeKey(x), spot(x)])),
-    values: new Map(keyed(el, "bump").map(x => [x.dataset.bump, value(x)])), traces: new Set(keyed(el, "trace").map(x => x.dataset.trace)), dealt: new Set(keyed(el, "deal").map(x => x.dataset.deal)), phase: keyed(el, "phase")[0]?.dataset.phase, tall: el.open ? el.offsetHeight : 0,
+    values: new Map(keyed(el, "bump").map(x => [x.dataset.bump, value(x)])), dealt: new Set(keyed(el, "deal").map(x => x.dataset.deal)), phase: keyed(el, "phase")[0]?.dataset.phase, tall: el.open ? el.offsetHeight : 0,
   };
 }
 let ended = 0;   // when the match on screen finished, so its result keeps playing if the page updates meanwhile
@@ -38,7 +38,6 @@ function animateFrom(was, el, fresh) {
   // An open popup grows or shrinks to fit what's now in it.
   if (was.tall && Math.abs(was.tall - el.offsetHeight) > 1) el.animate([{ height: `${was.tall}px`, overflow: "hidden" }, { height: `${el.offsetHeight}px`, overflow: "hidden" }], { duration: 240, easing: EASE });
   for (const x of keyed(el, "slide")) { const from = was.slides.get(x.dataset.slide) || 0, to = x.offsetHeight; if (Math.abs(to - from) > 1) slide(x, from, to); }
-  for (const x of keyed(el, "trace")) if (fresh || !was.traces.has(x.dataset.trace)) x.animate([{ clipPath: "inset(-10px 100% -10px -10px)" }, { clipPath: "inset(-10px)" }], { duration: 700, easing: EASE });
   deal(keyed(el, "deal").filter(x => fresh || !was.dealt.has(x.dataset.deal)));
   if (fresh) return;
   // Read every position first, then move things, so the browser only lays the page out once.
@@ -80,3 +79,8 @@ function finale(el) {
     step();
   }
 }
+// The light on queue cards and matches follows the mouse.
+addEventListener("pointermove", e => {
+  const card = e.pointerType === "mouse" && e.target.closest?.(".queue, .vs"); if (!card) return;
+  const r = card.getBoundingClientRect(); card.style.setProperty("--mx", `${e.clientX - r.left}px`); card.style.setProperty("--my", `${e.clientY - r.top}px`);
+}, { passive: true });

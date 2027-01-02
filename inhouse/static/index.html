@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<style>@view-transition { navigation: auto; }</style>
+<meta name="charts" content="{CHARTS}">
 <title>6Mans</title>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/static/favicon.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link id="fonts" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono&family=Rajdhani:wght@700&display=swap">
+<link id="fonts" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono&family=Space+Grotesk:wght@600..700&display=swap">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <canvas id="net" aria-hidden="true"></canvas>
-<header id="top"></header>
+<aside id="side" aria-label="Menu"><div class="sidehalf"></div><nav aria-label="Main"></nav><div class="sidefoot"></div></aside>
 <div id="bar" aria-live="polite"></div>
-<div id="lab"></div>
 <main id="view" tabindex="-1"><p class="muted">Loading…</p></main>
-<aside id="best" aria-label="Top players"></aside>
 <footer id="foot"></footer>
 <dialog id="found" aria-labelledby="found-title"></dialog>
 <dialog id="ask" aria-labelledby="ask-title"></dialog>

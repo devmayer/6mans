@@ -36,7 +36,7 @@ const REEL_STEPS = ["Queue", "Ready", "Teams", "Play", "Result"];
 const LADDER = [["d", "D", "Under 900"], ["c", "C", "900"], ["b", "B", "970"], ["a", "A", "1025"], ["s", "S", "1050"], ["splus", "S+", "1100"]];
 
 const HOOD = [
-  ["No frameworks", "The website is plain JavaScript and CSS. Every graph and animation runs on its own code, with no add-ons."],
+  ["Light on its feet", "The website is plain JavaScript and CSS. Graphs are drawn by Recharts, which only loads on pages that have one."],
   ["Live without refreshing", "Your browser keeps one line open to the server. When someone joins or votes, the page redraws only if something changed."],
   ["Reads replay files itself", "The bot opens Rocket League's own replay format to get the score and stats. No other service is involved."],
   ["MMR that can rewind", "Fix an old result and every match after it is scored again, in order, for everyone who played."],
@@ -57,13 +57,13 @@ function featuresPage(facts) {
       <div class="rseats" aria-hidden="true">${REEL.map(([name, t, d], i) => h`<div class="rseat in ok t${t}" style="order:${reelSpot(i)}"><span class="av" style="background:hsl(${i * 61} 60% 72%)">${name[0]}</span><b>${name}</b><i></i>${signed(d)}</div>`)}</div>
       <ol class="rail" aria-hidden="true">${REEL_STEPS.map(x => h`<li class="on">${x}</li>`)}</ol></div></div></div>
   ${factStrip(facts)}
-  <section>${head("The parts we like most", "Drawn by the page itself, with no chart library and no images except the rank badges.")}<div class="shows">
+  <section>${head("The parts we like most", "Examples, drawn by the page itself. The last one is made from this server's real matches.")}<div class="shows">
     ${show("Every point is a match", "Click one to see who played, what everyone's MMR did, and the stats if replays were added.", climb())}
     ${show("A report card for the series", "The bot reads the replay files and works out who had more of everything.", h`<div class="duel">${[["Points", 2140, 1865], ["Goals", 7, 5], ["Assists", 4, 3], ["Saves", 9, 12], ["Shots", 18, 15]].map(([name, a, b], i) => h`<div style="--i:${i}"><b class="c0">${a.toLocaleString()}</b><span>${name}</span><b class="c1">${b.toLocaleString()}</b><u><i class="t0" style="flex:${a}"></i><i class="t1" style="flex:${b}"></i></u></div>`)}</div>`, "Example numbers")}
     ${show("Six ranks", "Everyone starts at 1000 MMR, which is a B. 2Mans (1v1) has its own cutoffs.", h`<div class="ladder">${LADDER.map(([file, name, from], i) => h`<div style="--i:${i}"><img src="/static/ranks/${file}.png" alt="Rank ${name}" width="44" height="44"><i></i><span>${from}</span></div>`)}</div>`, h`<a href="/docs/ranks-and-roles">How ranks work</a>`)}
     ${show("When everyone plays", "Real matches from this server, by day and hour, in your timezone.", nights(facts), h`<a href="/matches">Open match history</a>`)}</div></section>
   <section>${head("Everything it does", "Most of this runs by itself, and staff can change nearly all of it for each queue.")}
-    ${FEATURES.map(([group, list]) => h`<h3 class="fgroup" data-in>${group}</h3><div class="fgrid">${list.map(([d, name, text]) => h`<article class="fcard" data-in style="--i:${n++ % 4}"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="${d}"/></svg><h3>${name}</h3><p>${text}</p></article>`)}</div>`)}</section>
+    ${FEATURES.map(([group, list]) => h`<h3 class="fgroup" data-in>${group}</h3><div class="fgrid${list.length % 4 ? list.length % 3 ? " odd" : " thirds" : ""}">${list.map(([d, name, text]) => h`<article class="fcard slides" data-in style="--i:${n++ % 4}"><div class="front"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="${d}"/></svg><h3>${name}</h3></div><p>${text}</p></article>`)}</div>`)}</section>
   <section>${head("Play with the real MMR math", "Drag the sliders. It's the same code that scores your matches. New players move further, but never more than 30 in one match.")}${lab()}</section>
   <section>${head("How it's made", "Load time and frames per second are measured on your device, so everyone gets different ones.")}<div class="hood"><div class="fgrid two2">${HOOD.map(([name, text], i) => h`<article class="fcard" data-in style="--i:${i % 2}"><h3>${name}</h3><p>${text}</p></article>`)}</div>
     <dl class="gauges" data-in><div><dt>Page ready for you in</dt><dd id="g-load">–</dd></div><div><dt>All the site's code</dt><dd id="g-size">–</dd></div><div><dt>${hint("Browser frames per second", "With more than one monitor, this can follow\nyour fastest one, even if this window is\non a slower one.")}</dt><dd id="g-fps">–</dd><canvas id="g-line" width="480" height="96" aria-hidden="true"></canvas></div></dl></div></section></div>`;

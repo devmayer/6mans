@@ -1,0 +1,15 @@
+// One number per play session as columns, next to what the players you face do. Click a session to open it.
+import { useState } from 'react';
+import * as m from 'motion/react-m';
+import { clamp, many, spring, useWidth } from './bits';
+
+export interface Session { id: string; at: number; games: number; you: number | null; them: number }
+export function Sessions({ name, list, picked, open }: { name?: string; list: Session[]; picked: string; open: (id: string) => void }) {
+  const [box, W] = useWidth<HTMLDivElement>(), [at, set] = useState<number | null>(null), H = 220, top = Math.max(1, ...list.flatMap(s => [s.you ?? 0, s.them])), base = H - 40, y = (v: number) => base - v / top * (base - 26), step = W / list.length, wide = Math.min(76, step * .6), s = at == null ? null : list[at]!, one = (v: number) => v < 10 ? v.toFixed(1) : String(Math.round(v));
+  return <div className="sescols"><p role="status">{s ? <><b>{new Date(s.at * 1000).toLocaleDateString([], { month: 'long', day: 'numeric' })}</b>, {many(s.games, 'game')}. You {s.you == null ? '-' : one(s.you)} a game, players you face {one(s.them)}.</> : 'Dashed: the players you face. Click a session to open it.'}</p>
+    <div ref={box} style={{ height: H }} tabIndex={0} role="slider" aria-label={`${name ?? 'Mistake'} by session`} aria-valuemin={1} aria-valuemax={list.length} aria-valuenow={(at ?? list.length - 1) + 1} aria-valuetext={s ? `${many(s.games, 'game')}, you ${s.you == null ? 'no number' : one(s.you)}, players you face ${one(s.them)}` : ''}
+      onPointerMove={e => set(clamp(Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left) / step), 0, list.length - 1))} onPointerLeave={() => set(null)} onBlur={() => set(null)} onClick={() => { if (s) open(s.id); }}
+      onKeyDown={e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); set(clamp((at ?? list.length) + d, 0, list.length - 1)); } else if (e.key === 'Enter' && s) open(s.id); }}>
+      {W ? <svg width={W} height={H} aria-hidden="true">{list.map((q, i) => { const x = i * step + (step - wide) / 2, v = q.you ?? 0; return <g key={q.id} className={`${q.id === picked ? 'on' : ''} ${v > q.them + 1e-9 ? 'over' : ''}`}>{at === i ? <rect className="col" x={i * step + 1} width={step - 2} y="0" height={H} rx="6" /> : null}<m.rect className="bar" x={x} width={wide} rx="4" initial={{ y: base, height: 0 }} animate={{ y: Math.min(y(v), base - 2), height: Math.max(2, base - y(v)) }} transition={{ ...spring, delay: i * .03 }} />
+        <line x1={x - 5} x2={x + wide + 5} y1={y(q.them)} y2={y(q.them)} /><text x={x + wide / 2} y={y(v) - 8} textAnchor="middle">{q.you == null ? '-' : one(q.you)}</text>{step > 46 || i % 2 === 0 ? <text className="day" x={x + wide / 2} y={H - 20} textAnchor="middle">{new Date(q.at * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })}</text> : null}{step > 62 ? <text className="day" x={x + wide / 2} y={H - 4} textAnchor="middle">{many(q.games, 'game')}</text> : null}</g>; })}</svg> : null}</div></div>;
+}

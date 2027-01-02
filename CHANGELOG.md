@@ -3,6 +3,27 @@
 What changed in this code. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org). News for players is in `inhouse/sixmans.md` and `inhouse/copilot.md`.
 
+## [1.5.0] - 2027-01-02
+
+### Added
+
+- `charts/`: the graphs and the Queues page in React and TypeScript, with Motion for animation and Vitest tests. `npm run build` writes the files the site serves.
+- Left-hand menu on every page, in two halves: 6mans and Replay Copilot.
+- Front page for signed-out visitors, and a Features page.
+- MMR graphs for 6mans and for ranked.
+- Replay Copilot: Why you win, a season in 3D, a shared match timeline, a shot field you can turn, and a fast game list with search.
+- Live match: resizable cards, and undo and redo while editing the layout.
+
+### Changed
+
+- Recap compares a session with your usual for the same team sizes.
+- Under pressure shows the range luck allows around each win rate.
+- Wins vs losses and Over time are one page. Who had the ball is part of Team against team.
+
+### Fixed
+
+- 3D viewer: cars no longer shake, the camera glides between players, and 4v4 games use the 4v4 field.
+
 ## [1.4.1] - 2027-01-01
 
 ### Changed

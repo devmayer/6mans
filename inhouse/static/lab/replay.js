@@ -3,13 +3,13 @@ import { placeLinks } from './rankcards.js';
 import { chaosPads, pickOnce } from './chaos.js';
 import { reel } from './reel.js';
 import { swingTag } from './swings.js';
-import { $, esc, place, SITE, clock, STATS, HELP, fmt, get, send, saveCsv, lineChart } from './util.js';
+import { $, esc, place, SITE, clock, STATS, HELP, get, send, saveCsv } from './util.js';
 import { download, readJson, loadingBar, painted } from './loading.js';
 import { HABITS } from './coach.js';
-import { shotLab, goalLines, at } from './shots.js';
+import { at } from './shots.js';
 import { why } from './how.js';
-import { edge } from './edge.js';
-import { cell, duel, legend, nest, sides, stack, teams, zones } from './bars.js';
+import { view } from './view.js';
+import { cell, legend, nest, sides, stack, teams, versus, zones } from './bars.js';
 
 export const GROUPS = {
   official: ['o_epic_saves', 'o_clears', 'o_centers', 'o_aerial_hits', 'o_first_touches', 'o_crossbar_hits', 'o_bicycle_hits', 'o_juggle_hits', 'o_flip_resets', 'o_pool_shots', 'o_high_fives', 'o_low_fives'],
@@ -38,43 +38,6 @@ export function table(ps, keys, me) {
   const max = Object.fromEntries(keys.map(k => [k, Math.max(...ps.map(p => p.s[k]), 0)]));
   return `<div class="scroll"><table><thead><tr><th>Player</th>${keys.map(k => `<th${HELP[k] ? ` class="tipped" data-tip="${esc(HELP[k])}"` : ''}>${STATS[k][0]}</th>`).join('')}</tr></thead><tbody>${ps.map(p => `<tr${p.id === me ? ' class="mine"' : ''}><td><i class="dot t${p.team}"></i><span class="${p.id === me ? 'isme' : ''}">${esc(p.name)}</span></td>${keys.map(k => `<td>${cell(k, p.s)}<div class="meter"><i class="t${p.team}" style="width:${max[k] ? 100 * p.s[k] / max[k] : 0}%"></i></div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
-function split(title, parts) {
-  const tot = parts.reduce((a, p) => a + p[1], 0) || 1;
-  return `<div class="card"><h3>${title}</h3><div class="legend">${parts.map(([l, v, c]) => `<span><i class="${c}" ${c ? '' : 'style="background:var(--blue)"'}></i>${l} ${Math.round(100 * v / tot)}%</span>`).join('')}</div><div class="stack">${parts.filter(p => p[1]).map(([l, v, c]) => `<i class="${c}" style="flex:${v};${c ? '' : 'background:var(--blue)'}" data-tip="${l}: ${clock(v)} (${Math.round(100 * v / tot)}%)"></i>`).join('')}</div></div>`;
-}
-
-const GLYPH = {
-  goal: (x, y, c) => `<path d="M${x - 5} ${y - 6}L${x + 7} ${y}L${x - 5} ${y + 6}Z" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`,
-  shot: (x, y) => `<path d="M${x - 3} ${y - 5}L${x + 3} ${y}L${x - 3} ${y + 5}" fill="none" stroke="var(--ink)" stroke-width="2"/>`,
-  save: (x, y) => `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>`,
-  assist: (x, y) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>`,
-  demo: (x, y) => `<path d="M${x - 4} ${y - 4}L${x + 4} ${y + 4}M${x + 4} ${y - 4}L${x - 4} ${y + 4}" stroke="var(--ink)" stroke-width="2"/>`,
-  death: (x, y) => `<rect x="${x - 2}" y="${y - 7}" width="4" height="14" rx="1" fill="var(--bad)"/>`,
-};
-const NAMES = { goal: 'Goal', shot: 'Shot', save: 'Save', assist: 'Assist', demo: 'Demo', death: 'Demoed' };
-function timeline(r, ps) {
-  const W = 1000, L = 130, R = 16, RH = 38, T = 26, H = T + RH * ps.length + 26, dur = Math.max(r.duration, 1);
-  const x = t => L + (W - L - R) * t / dur, name = id => ps.find(p => p.id === id)?.name || 'Unknown';
-  let g = '', lastX = -99;
-  ps.forEach((p, i) => { const y = T + RH * (i + .5); g += `<text x="${L - 12}" y="${y + 4}" text-anchor="end">${esc(p.name.slice(0, 18))}</text><line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${color(p.team)}" stroke-width="6" opacity=".3"/>`; });
-  for (let t = 0; t <= dur; t += 60) g += `<text x="${x(t)}" y="${H - 6}" text-anchor="middle">${clock(t)}</text>`;
-  for (const e of r.events.filter(e => e.k === 'goal')) {
-    const gx = x(e.t); g += `<line x1="${gx}" x2="${gx}" y1="${T - 4}" y2="${H - 24}" stroke="${color(e.team)}" stroke-dasharray="3 3"/>`;
-    if (gx - lastX > 34) { g += `<text x="${gx}" y="14" text-anchor="middle">${e.score[0]} - ${e.score[1]}</text>`; lastX = gx; }
-  }
-  const mark = (e, k, id, extra = '') => {
-    const i = ps.findIndex(p => p.id === id); if (i < 0) return '';
-    const gx = x(e.t), y = T + RH * (i + .5) + (k === 'goal' || k === 'assist' ? 11 : 0);
-    return `<g class="mark" data-seek="${e.rt}" data-tip="${clock(e.t)} ${NAMES[k]}: ${esc(name(id))}${esc(extra)}"><circle cx="${gx}" cy="${y}" r="10" fill="transparent"/>${GLYPH[k](gx, y, color(e.team))}</g>`;
-  };
-  for (const e of r.events) {
-    if (e.k === 'demo') g += mark(e, 'demo', e.p, `\nDemoed ${name(e.v)}`) + mark(e, 'death', e.v, `\nBy ${name(e.p)}`);
-    else g += mark(e, e.k, e.p, e.k === 'goal' ? `\n${Math.round(e.speed * .036)} km/h` : '');
-  }
-  const key = Object.keys(GLYPH).map(k => `<span><svg style="display:inline-block;width:16px;height:16px;vertical-align:-3px" viewBox="0 0 16 16">${GLYPH[k](8, 8, 'var(--ink)')}</svg> ${NAMES[k]}</span>`).join('');
-  return `<div class="card"><div class="legend">${key}<span>Click an event to watch it</span></div><div style="overflow-x:auto"><svg style="min-width:640px" viewBox="0 0 ${W} ${H}" role="img" aria-label="Game timeline">${g}</svg></div></div>`;
-}
-
 // Field drawings put the blue goal on the left.
 export const field = (hoops, big) => hoops ? { x: 2967, y: 3581, c: 0, gw: 700, gd: 0 } : big ? { x: 4736, y: 5888, c: 1152, gw: 893, gd: 880, big } : { x: 4096, y: 5120, c: 1152, gw: 893, gd: 880 };
 /** The field a game was played on: the 4v4 arenas are bigger. */
@@ -86,15 +49,6 @@ export function outline(f) {
 export const viewBox = f => `${-f.y - f.gd - 60} ${-f.x - 60} ${2 * (f.y + f.gd + 60)} ${2 * (f.x + 60)}`;
 /** The same outline with each half in its team's colour. */
 export const halves = f => { const box = viewBox(f).split(' ').map(Number), id = `hv${halves.n = (halves.n || 0) + 1}`; return [0, 1].map(s => `<clipPath id="${id}${s}"><rect x="${s ? 0 : box[0]}" y="${box[1]}" width="${box[2] / 2}" height="${box[3]}"/></clipPath><g class="half${s}" clip-path="url(#${id}${s})">${outline(f)}</g>`).join(''); };
-/** Every pad is always shown. The redder it is, the more it was used, on one scale for the whole match. */
-function padMap(r, p, pads, f) {
-  const got = r.pickups[p.id] || {}, most = [1, 1];
-  for (const q of Object.values(r.pickups)) for (const [spot, n] of Object.entries(q)) { const big = +spot.split(',')[2]; most[big] = Math.max(most[big], n); }
-  return `<div class="card pads"><h3><i class="dot t${p.team}"></i>${esc(p.name)}</h3><svg viewBox="${viewBox(f)}" role="img" aria-label="Boost pickups by ${esc(p.name)}">${halves(f)}${pads.map(([x, y, big]) => {
-    const n = got[`${x},${y},${big}`] || 0, hot = Math.round(100 * n / most[big]);
-    return `<g data-tip="${big ? 'Big' : 'Small'} pad: ${n} pickup${n === 1 ? '' : 's'}"><circle cx="${y}" cy="${-x}" r="${big ? 430 : 170}" fill="color-mix(in oklab, #ff2a1f ${hot}%, #4d4d4d)"/>${big ? `<text x="${y}" y="${-x}" dy=".36em" text-anchor="middle">${n}</text>` : `<circle cx="${y}" cy="${-x}" r="330" fill="transparent"/>`}</g>`;
-  }).join('')}</svg></div>`;
-}
 const HEAT = [[0, 86, 88, 140, 0], [.1, 86, 88, 140, 110], [.3, 78, 110, 90, 190], [.42, 76, 168, 50, 235], [.68, 196, 168, 60, 245], [.85, 200, 92, 40, 250], [1, 190, 30, 24, 255]];
 const ramp = v => { const i = Math.max(1, HEAT.findIndex(h => h[0] >= v)), a = HEAT[i - 1], b = HEAT[i], k = (v - a[0]) / (b[0] - a[0]); return [1, 2, 3, 4].map(c => a[c] + (b[c] - a[c]) * k); };
 function heat(canvas, fr, off, f) {
@@ -143,7 +97,7 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
   const sec = (k, t, html) => `<section id="s-${k}"><h2>${t}</h2>${html}</section>`;
   const { won, headline, boards } = result(r, ps, me);
   const own = ps.find(p => p.id === me)?.h, mineH = own && Object.keys(HABITS).filter(k => own[k]?.length).map(k => `<div class="mrow"><span><b>${HABITS[k].name}</b> <small>${own[k].length}</small></span><span>${own[k].map(t => `<button data-exact="${t - 4}" data-mine="1" class="btn">${clock(t)}</button>`).join('')}</span></div>`).join('') + [['Touches that cost you', t => t <= -8, 1], ['Your best touches', t => t >= 8, -1]].map(([name, test, way]) => { const list = (r.hits || []).filter(h => h[0] === me && h[2] != null && test(h[2])).sort((a, b) => way * (a[2] - b[2])).slice(0, 5); return list.length ? `<div class="mrow"><span><b>${name}</b> <small>change in threat</small></span><span>${list.map(h => `<button data-exact="${h[1] - 4}" data-mine="1" class="btn">${clock(h[1])} <small>${h[2] > 0 ? '+' : ''}${h[2]}</small></button>`).join('')}</span></div>` : ''; }).join('');
-  const shots = (r.shots || []).map(s => ({ x: s.from[0], y: s.from[1], z: s.from[2], tx: s.to[0], ty: s.to[1], tz: s.to[2], out: s.out, xg: s.xg, rt: s.rt, speed: s.speed, side: s.team, who: s.p === me ? 'You' : ps.find(p => p.id === s.p)?.name || '', at: at(s.rt), go: `data-exact="${s.rt - 3}"` }));
+  const shots = (r.shots || []).map(s => ({ x: s.from[0], y: s.from[1], z: s.from[2], tx: s.to[0], ty: s.to[1], tz: s.to[2], out: s.out, xg: s.xg, rt: s.rt, speed: s.speed, side: s.team, who: s.p === me ? 'You' : ps.find(p => p.id === s.p)?.name || '', at: at(s.rt) }));
   const my = ps.find(p => p.id === me)?.s, tile = (v, label, tip) => `<div${tip ? ` data-tip="${tip}"` : ''}><b>${v}</b><span>${label}</span></div>`;
   const quick = my?.boost_supersonic == null ? '' : `<h2>Your speed and boost</h2><div class="topspeed four">${tile(`${Math.round((my.pct_supersonic || 0) * r.duration / 100)} s`, `supersonic (${Math.round(my.pct_supersonic || 0)}%)`, 'Time at top speed.')}${tile(Math.round(my.boost_supersonic), 'boost used while supersonic', "Boosting while supersonic can't make you any faster, so let go and save it.")}${tile(Math.round(my.small_pads || 0), 'small pads')}${tile(Math.round(my.big_pads || 0), 'big boosts')}</div>`;
   const goals = r.events.filter(e => e.k === 'goal'), mine = ps.some(p => p.id === me);
@@ -154,22 +108,20 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
   <div class="top"><div><h1 class="${won == null ? '' : won ? 'win' : 'loss'}" id="headline">${headline}${r.overtime ? ' in overtime' : ''}${r.forfeit ? ' by forfeit' : ''}</h1>${swingTag(r, ps.find(p => p.id === me)?.team)}${ps.filter(p => p.s.psychos).map(p => `<span class="tag gold" data-tip="Off their own backboard and the length of the field">Psycho by ${p.id === me ? 'you' : esc(p.name)}</span>`).join('')} <span class="muted">${esc(r.playlist)} · ${esc(place(r.map))} · ${new Date(r.epoch * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · ${clock(r.duration)} played</span><div class="title"><span id="onball">${placeLinks({ ball: r.ballchasing?.id, six: r.six }, 'btn')}</span>${SITE ? `${r.site ? SITE.example ? esc(r.title) : `<a class="btn" href="/match/${r.site}">Open 6mans match #${r.site}</a>` : '<span class="muted" id="whosees"></span>'}<span id="rtitle" hidden></span>` : `${r.title ? 'Saved as: ' : ''}<span id="rtitle">${esc(r.title)}</span>`}</div></div>
     <details class="more"><summary class="btn">More</summary><div>${SITE ? `${r.site ? '<button id="share">Copy link to this moment</button>' : ''}<button id="csv">Export CSV</button>${r.site || SITE.example ? '' : '<span id="mine" hidden><label>Who can see this game<select id="how"><option value="me">Only you</option><option value="unlisted">Unlisted: people with the link</option><option value="public">Public: in Everyone\'s games</option></select></label><button id="link">Copy link</button><button id="gone">Remove this game</button></span>'}` : `<button id="rename">Rename</button><a class="btn" href="/api/replay/${esc(r.id)}/file" download="${esc(r.id)}.replay">Download replay</a><button id="csv">Export CSV</button><button id="bc">Upload to ballchasing</button><button id="remove">Remove from library</button>`}</div></details></div><p class="muted" id="shared" role="status"></p>
   <div id="bcbox"></div>
-  <div class="panel" data-panel="match">${boards}<p class="muted">Click a player to follow them in the 3D replay.</p>${quick}<h2>Team against team</h2>${duel(ps)}${id.startsWith('live-') ? '' : '<div id="ranks"></div>'}${SITE || id.startsWith('live-') ? '' : '<div id="pnotes"></div>'}
-  <h2>Who did what, and when</h2>${timeline(r, ps)}
-  <div class="card" style="margin-top:16px"><div class="dh"><h3>Who had the edge</h3><div class="seg" id="stripseg"><button data-strip="boost">Boost</button><button data-strip="speed">Speed</button><button data-strip="back">Players back</button></div></div><div id="strips"></div></div>
+  <div class="panel" data-panel="match">${boards}<p class="muted">Click a player to follow them in the 3D replay.</p>${quick}<h2>Team against team</h2><div class="card" id="teams"></div>${id.startsWith('live-') ? '' : '<div id="ranks"></div>'}${SITE || id.startsWith('live-') ? '' : '<div id="pnotes"></div>'}
+  <h2>Who did what, and when</h2><div class="card" id="story"></div>
   ${mineH ? `<h2>What to change from this match</h2><div class="card">${mineH}</div>` : ''}
-  ${shots.length ? `<h2>Shots</h2><div class="card">${shotLab(shots, f, { ends: goalLines(f) })}<p class="muted">${why('shots', 'How is the chance worked out?')}</p></div>` : ''}
-  ${goals.length ? `<h2>Goals</h2><p class="muted" id="ingame" role="status">Watch shows the goal here in 3D.${SITE ? '' : ' In game opens it in Rocket League itself, 5 seconds before the ball goes in.'}</p><div class="row card" id="remote" hidden><b>In Rocket League</b><button data-do="pause" data-v="1">Pause</button><button data-do="pause" data-v="">Play</button><button data-do="skip" data-v="-5">Back 5 s</button><button data-do="skip" data-v="5">Forward 5 s</button><select data-do="speed" aria-label="Speed"><option value="1">Normal speed</option><option value="0.5">Half speed</option><option value="0.25">Quarter speed</option><option value="2">Double speed</option></select><select data-do="view" aria-label="Camera"><option value="" disabled selected>Camera</option>${ps.map(p => `<option value="${esc(p.id)}">${p.id === me ? 'You' : esc(p.name)}</option>`).join('')}<option value="ball">Ball</option><option value="fly">Free camera</option><option value="director">Director</option></select><button data-do="hud" data-v="">Hide display</button><button data-do="hud" data-v="1">Show display</button></div><div class="scroll"><table><thead><tr><th>Scorer</th><th>Time</th><th>Score</th><th>Speed</th><th class="l">What happened</th><th></th></tr></thead><tbody>${goals.map(e => `<tr><td><i class="dot t${e.team}"></i>${esc(ps.find(p => p.id === e.p)?.name || 'Unknown')}</td><td><button class="plain" data-seek="${e.rt}" aria-label="Watch the goal at ${clock(e.t)}"><u>${clock(e.t)}</u></button></td><td>${e.score.join(' - ')}</td><td>${Math.round(e.speed * .036)} km/h</td><td class="l muted wrap">${e.clock?.[1] ? '<span class="tag gold">Overtime</span> ' : ''}${e.tags.includes('psycho') ? '<span class="tag gold">Psycho</span> ' : ''}${esc(e.tags.filter(t => t !== 'psycho').join(', '))}</td><td><button data-seek="${e.rt}">Watch</button> ${SITE ? '' : `<button data-game="${e.rt}" data-by="${esc(e.p || '')}">In game</button>`}</td></tr>`).join('')}</tbody></table></div>` : ''}
-  ${sec('ball', 'Who had the ball', `<div class="grid">${ps.some(p => p.s.held != null) ? split('Possession: who touched it last', [['Blue', ps.find(p => !p.team)?.s.held || 0, ''], ['Orange', ps.find(p => p.team)?.s.held || 0, 't1']]) + split('Time on ball', [...ps].sort((a, b) => a.team - b.team || b.s.on_ball - a.s.on_ball).map(p => [p.id === me ? 'You' : p.name, p.s.on_ball || 0, p.team ? 't1' : ''])) : ''}${split('Clear control', [['Blue', r.possession.team_zero || 0, ''], ['Neither', r.possession.neutral || 0, 'neu'], ['Orange', r.possession.team_one || 0, 't1']])}${split('Pressure: which half the ball is in', [['Blue half', r.ball_half.team_zero_side || 0, ''], ['Midfield', r.ball_half.neutral || 0, 'neu'], ['Orange half', r.ball_half.team_one_side || 0, 't1']])}</div>`)}</div>
+  ${shots.length ? `<h2>Shots</h2><div class="card"><div id="shots3"></div><p class="muted">${why('shots', 'How is the chance worked out?')}</p></div>` : ''}
+  ${goals.length ? `<h2>Goals</h2><p class="muted" id="ingame" role="status">Watch shows the goal here in 3D.${SITE ? '' : ' In game opens it in Rocket League itself, 5 seconds before the ball goes in.'}</p><div class="row card" id="remote" hidden><b>In Rocket League</b><button data-do="pause" data-v="1">Pause</button><button data-do="pause" data-v="">Play</button><button data-do="skip" data-v="-5">Back 5 s</button><button data-do="skip" data-v="5">Forward 5 s</button><select data-do="speed" aria-label="Speed"><option value="1">Normal speed</option><option value="0.5">Half speed</option><option value="0.25">Quarter speed</option><option value="2">Double speed</option></select><select data-do="view" aria-label="Camera"><option value="" disabled selected>Camera</option>${ps.map(p => `<option value="${esc(p.id)}">${p.id === me ? 'You' : esc(p.name)}</option>`).join('')}<option value="ball">Ball</option><option value="fly">Free camera</option><option value="director">Director</option></select><button data-do="hud" data-v="">Hide display</button><button data-do="hud" data-v="1">Show display</button></div><div class="scroll"><table><thead><tr><th>Scorer</th><th>Time</th><th>Score</th><th>Speed</th><th class="l">What happened</th><th></th></tr></thead><tbody>${goals.map(e => `<tr><td><i class="dot t${e.team}"></i>${esc(ps.find(p => p.id === e.p)?.name || 'Unknown')}</td><td><button class="plain" data-seek="${e.rt}" aria-label="Watch the goal at ${clock(e.t)}"><u>${clock(e.t)}</u></button></td><td>${e.score.join(' - ')}</td><td>${Math.round(e.speed * .036)} km/h</td><td class="l muted wrap">${e.clock?.[1] ? '<span class="tag gold">Overtime</span> ' : ''}${e.tags.includes('psycho') ? '<span class="tag gold">Psycho</span> ' : ''}${esc(e.tags.filter(t => t !== 'psycho').join(', '))}</td><td><button data-seek="${e.rt}">Watch</button> ${SITE ? '' : `<button data-game="${e.rt}" data-by="${esc(e.p || '')}">In game</button>`}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>
   <div class="panel" data-panel="compare"><p class="muted">Point at a column title to see what it means.</p>${sec('core', 'Main stats', table(ps, GROUPS.core, me))}${sec('demos', 'Demos', table(ps, GROUPS.demos, me))}</div>
   <div class="panel" data-panel="mech"><div data-both="mech"></div>${sec('moves', 'Worked out from movement', `<p class="muted">Estimated from how the cars and ball moved, so one can be missed or miscounted. Point at a column title to see what it means.</p>${table(ps, GROUPS.mechanics, me)}<div style="height:16px"></div>${table(ps, GROUPS.advanced, me)}`)}</div>
-  <div class="panel" data-panel="boost"><div data-both="boost"></div><section id="s-boost"><h2>Boost over time</h2><p class="muted">Click a chart to watch that moment in 3D.</p><div class="grid">${ps.map((p, i) => `<div class="card"><h3><i class="dot t${p.team}"></i>${esc(p.name)}</h3><div id="bo${i}"></div></div>`).join('')}</div></section>${sec('pickups', 'Boost pickup heatmaps', `<p class="muted">Blue goal on the left. Redder means picked up more. The numbers are big pads; point at a small one for its count.</p>${sides(ps, p => padMap(r, p, fr.pads, f))}`)}</div>
+  <div class="panel" data-panel="boost"><div data-both="boost"></div><div id="boostlab"></div></div>
   <div class="panel" data-panel="position"><div data-both="position"></div>${sec('heatmaps', 'Positioning heatmaps', `<p class="muted">Green is where they were often, red is where they were most. Blue goal on the left. The bars show their share of time in each third and half.</p>${sides(ps, (p, i) => heatCard(`h${i}`, `<i class="dot t${p.team}"></i>${esc(p.name)}`, f, zones(p)))}<div class="sides"><div>${heatCard('h-ball', 'Ball', f)}</div></div>`)}</div>
   <div class="panel" data-panel="speed"><div data-both="speed"></div></div>
   <div class="panel" data-panel="settings">${sec('settings', 'Camera and settings', `<div class="scroll"><table><thead><tr><th>Player</th>${cams.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${ps.map(p => `<tr><td><i class="dot t${p.team}"></i>${esc(p.name)}</td>${cams.map(([k]) => `<td>${(k === 'steering' ? p.steering : p.camera?.[k]) != null ? +(k === 'steering' ? p.steering : p.camera[k]).toFixed(2) : '-'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`)}</div>
   <p class="muted">The camera starts free. Drag to turn it, drag with the right button to slide, use the wheel to zoom, and fly with W A S D (Q and E go down and up). Click a player at the top to see the match from behind their car. Dragging lets go again. Everything else is in the menu at the top left: windows, timeline markers, what's drawn in the picture, and a slider for the size of the menus.</p><p class="muted">Keys: Space plays, arrow keys skip 5 seconds, comma and full stop step one frame, 1-9 follow a player, 0 returns to the broadcast view, F is full screen. The strip under the timeline glows brighter in the color of the team that's closer to scoring, which is estimated from past replays. The yellow line is where the ball goes if nobody touches it.</p></div></aside></div>`;
   // The 3D view fills everything under the site's own header, however tall that is.
-  const stage = $('.stage'), head = document.querySelector('header'), fit = () => stage.style.setProperty('--head', `${head.offsetHeight}px`), watchHead = new ResizeObserver(fit); watchHead.observe(head); fit(); document.body.classList.add('watching');
+  const stage = $('.stage'); document.body.classList.add('watching');
   const drawer = on => { $('#drawer').hidden = !on; stage.classList.toggle('open', on); $('#stats')?.setAttribute('aria-expanded', on); };
   // Beside the stats the 3D view stays visible. On a narrow screen the stats cover it, so they make way.
   const reveal = () => { if (innerWidth < 1000) drawer(false); };
@@ -202,14 +154,10 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
   };
   ['mech', 'boost', 'position', 'speed'].forEach(k => both(k));
   let charted = false;
-  const boostCharts = () => ps.forEach((p, i) => {
-    const off = 3 + 8 * fr.players.indexOf(p.id);
-    const vals = [], ts = [], real = [], step = Math.max(1, Math.floor(fr.n / 500));
-    for (let j = 0; j < fr.n; j += step) if (fr.live[j]) { const o = j * fr.stride + off; ts.push(fr.play[j] / 1000); real.push(fr.t[j] / 1000); vals.push(fr.data[o] === -32768 ? null : (fr.data[o + 7] & 255) / 2.55); }
-    if (vals.length > 1) lineChart($(`#bo${i}`), [{ name: 'Boost', color: color(p.team), values: vals }], { height: 140, min: 0, max: 100, pick: j => { if (!viewer) return; viewer.seek(real[j], true); viewer.camera(String(fr.players.indexOf(p.id))); reveal(); }, format: v => String(Math.round(v)), labels: j => clock(ts[j]), xticks: [0, Math.floor(ts.length / 2), ts.length - 1].map(j => [j, clock(ts[j])]) });
-  });
+  const drawn = { r, fr, ps, me, box: viewBox(f), lines: halves(f), go: (sec, id) => { if (!viewer) return; viewer.seek(sec, true); if (id) viewer.camera(String(fr.players.indexOf(id))); reveal(); } };
+  view($('#teams'), 'teams', { rows: versus(ps, r), names: ['Blue', 'Orange'] }, 420); view($('#story'), 'story', drawn, 760); if ($('#shots3')) view($('#shots3'), 'shots', { shots, f, watch: s => drawn.go(Math.max(0, s.rt - 3), null) }, 620);
 
-  const show = k => { app.querySelectorAll('.dbody > [data-panel]').forEach(x => { x.hidden = x.dataset.panel !== k; }); app.querySelectorAll('#rtabs button').forEach(b => b.classList.toggle('on', b.dataset.go === k)); $('.dbody').scrollTop = 0; if (k === 'boost' && !charted) { charted = true; boostCharts(); } };
+  const show = k => { app.querySelectorAll('.dbody > [data-panel]').forEach(x => { x.hidden = x.dataset.panel !== k; }); app.querySelectorAll('#rtabs button').forEach(b => b.classList.toggle('on', b.dataset.go === k)); $('.dbody').scrollTop = 0; if (k === 'boost' && !charted) { charted = true; view($('#boostlab'), 'boost', drawn, 900); } };
   show('match');
 
   let viewer = null;
@@ -242,8 +190,6 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
   if ($('#share')) $('#share').onclick = async () => { $('.more', app).open = false; const link = `${location.origin}/lab#/replay/${r.id}/${((viewer?.time || 0) + 4).toFixed(1)}`; try { await navigator.clipboard.writeText(link); $('#shared').textContent = 'Copied. It opens at this second, for anyone with access.'; } catch { $('#shared').textContent = link; } };
   if ($('#mshare')) $('#mshare').onclick = async e => { const b = e.currentTarget.lastChild; await $('#share').onclick(); b.textContent = $('#shared').textContent.startsWith('Copied') ? 'Copied' : 'See Stats'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy link'; }, 2500); };
   const watchAt = (t, follow) => { if (!viewer) return; if (follow && mine) viewer.camera(String(fr.players.indexOf(me))); viewer.seek(Math.max(0, t), true); reveal(); };
-  const strips = kind => { app.querySelectorAll('[data-strip]').forEach(b => { b.classList.toggle('on', b.dataset.strip === kind); b.setAttribute('aria-pressed', b.dataset.strip === kind); }); edge($('#strips'), kind, r, fr, ps, me); };
-  strips('boost');
   // Graph points link to /results: the score and stats come first, with the 3D view beside them.
   if (startAt === 'results' || !viewer) drawer(true);
   else if (startAt && viewer) requestAnimationFrame(() => watchAt(+startAt - 4, true));
@@ -272,9 +218,8 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
   const remote = async (what, value) => { const s = $('#ingame'); try { await send('control', { do: what, value }); s.classList.remove('bad'); } catch (err) { s.textContent = err.message; s.classList.add('bad'); } };
   app.querySelectorAll('select[data-do]').forEach(x => { x.onchange = () => remote(x.dataset.do, x.value); });
   app.onclick = e => {
-    const press = e.target.closest('button[data-do]'), exact = e.target.closest('[data-exact]'), strip = e.target.closest('[data-strip]');
+    const press = e.target.closest('button[data-do]'), exact = e.target.closest('[data-exact]');
     if (press) remote(press.dataset.do, press.dataset.v);
-    if (strip) strips(strip.dataset.strip);
     nest(e); const side = e.target.closest('[data-team]'), pick = e.target.closest('[data-pick]');
     if (side) { const [k, team] = side.dataset.team.split(','); both(k, !!team); app.querySelector(`[data-both=${k}] [data-team="${side.dataset.team}"]`).focus({ preventScroll: true }); }
     if (pick) { const on = pick.getAttribute('aria-pressed') !== 'true', box = pick.closest('[data-both]'); box.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', on && x === pick)); box.querySelectorAll('[data-bar]').forEach(x => x.classList.toggle('dim', on && x.dataset.bar !== pick.dataset.pick)); }
@@ -289,7 +234,7 @@ export async function renderReplay(app, id, me, current, changed, startAt) {
     if (go) show(go.dataset.go);
     if (seek && viewer) { viewer.seek(+seek.dataset.seek - 5, true); if (seek.closest('.drawer')) reveal(); }
   };
-  return () => { watchHead.disconnect(); document.body.classList.remove('watching'); show3d?.stop(); viewer?.dispose(); };
+  return () => { document.body.classList.remove('watching'); show3d?.stop(); viewer?.dispose(); };
 }
 
 /** The left edge of the stats can be dragged. The 3D view beside them takes the rest, and the width is kept for next time. */

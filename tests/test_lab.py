@@ -891,6 +891,12 @@ def test_everyones_rank_comes_with_a_ranked_match_from_the_app(world):
         got = (await member.get(f"/api/lab/ranks/{here}")).json()
         assert got["discord:2"] == {"list": 1, "before": [15, 0, 999], "after": [15, 1, 1008]} and got["discord:3"]["after"] == [14, 2, 953] and got["guest:" + "3" * 12]["before"] == [14, 2, 963]
         assert (await other.get(f"/api/lab/ranks/{here}")).json() == {}                                     # their own game stays theirs
+        lab.db.execute("INSERT OR REPLACE INTO ranked VALUES('9','2',?,?)", (here, '{"l":"Doubles"}'))      # the MMR graph: theirs to see, until they make the game public
+        line = [[7, "Ranked Doubles", [15, 0, 999], [15, 1, 1008], here]]
+        assert (await member.get("/api/lab/mmr/2")).json() == {"games": line} and (await other.get("/api/lab/mmr/2")).json() == {"games": []}
+        assert (await member.get("/api/lab/library")).json()["mmr"] == {here: [[15, 0, 999], [15, 1, 1008]]}
+        lab.db.execute("INSERT OR REPLACE INTO shared VALUES('9',?,'2','public')", (here,))
+        assert (await other.get("/api/lab/mmr/2")).json() == {"games": line}
         assert (await client(app).get(f"/api/lab/ranks/{here}")).status_code == 401
     run(go())
 

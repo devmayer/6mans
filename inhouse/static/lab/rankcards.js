@@ -41,12 +41,6 @@ export async function rankNames(app) {
   });
   new MutationObserver(fill).observe(app, { childList: true, subtree: true }); fill();
 }
-/** On My stats, By playlist: your own rank in each ranked playlist. */
-export async function playlistRanks(box, me) {
-  const mine = (await latest())[me] || {};
-  box.querySelectorAll('[data-pl]').forEach(c => { const r = mine[c.dataset.pl]; if (r && !$('.plmmr', c)) $('.dh', c).insertAdjacentHTML('afterend', `<div class="plmmr" data-tip="Last seen ${seen(r[3])}">${dot(r[0])}${full(r)}<b>${r[2]} MMR</b>${upNext(r)}</div>`); });
-}
-
 // ---------- What your ranked games did to your rank. Every game in the library carries rank: {before, after} when it's known. ----------
 export const sign = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
 const tone = n => n > 0 ? 'win' : n < 0 ? 'loss' : 'muted';

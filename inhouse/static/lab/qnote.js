@@ -23,7 +23,7 @@ function draw(d) {
 /** Counts down to the end of the ready check, and says so in the tab's name. In a match, it counts up. */
 function tick() {
   const now = Date.now() / 1000 + skew, left = Math.max(0, Math.round(end ? end - now : now - began)), t = box.querySelector('time');
-  if (t) t.textContent = end || began ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
+  if (t) t.textContent = end || began ? left >= 3600 ? `${Math.floor(left / 3600)}h ${Math.floor(left % 3600 / 60)}m` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
   const name = title(); document.title = end && Math.floor(Date.now() / 1000) % 2 ? `Match found! ${name}` : name;
 }
 async function look() {
@@ -32,7 +32,13 @@ async function look() {
   busy = false; if (again) { again = false; look(); }
 }
 if (box) setInterval(() => { if (end || began) tick(); }, 1000);
-if (box && document.querySelector('#who')) new EventSource('/api/events').onmessage = look;
+let line = null;
+const open = () => { line = new EventSource('/api/events'); line.onmessage = look; };
+if (box && document.body.dataset.api) {
+  open();
+  // Browsers keep left pages ready for the Back button, and allow only six open lines at once.
+  addEventListener('pagehide', () => line.close()); addEventListener('pageshow', e => { if (e.persisted) { open(); look(); } });
+}
 /** In the app, which does the listening itself. Links open 6mans.com in the browser. */
 export function listen() {
   const see = async () => { try { const r = await fetch('/api/waiting'); if (!r.ok) return; const d = await r.json(); base = d.url; draw(d); } catch { box.hidden = true; box.dataset.say = ''; end = began = 0; } };

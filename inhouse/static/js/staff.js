@@ -91,20 +91,8 @@ function welcome(board) {
   ${S.demo ? h`<div class="welcome">${signIn()}</div>` : stranger() ? h`<div class="row welcome"><div class="grow"><b>You're not in this server.</b> <span class="muted">You can look at its leaderboards. To play, join it on Discord at the top.</span></div></div>` : ""}
   ${board ? leaderboardPage(board) : h`<h1>Leaderboard</h1><p class="muted">There are no queues yet.</p>`}`;
 }
-/* The front page for people who aren't signed in: 6mans or Replay Copilot. Picking either one opens what both are.
-   While Replay Copilot is staff only they get the leaderboard instead. */
-const choosing = () => S.locked && S.lab_out && !stranger();
-function choosePage() {
-  const side = (id, picture, name, line) => h`<input type="radio" name="side" id="to-${id}" value="${id}" aria-controls="about"><label for="to-${id}"><img src="${picture}" alt="" width="84" height="84"><b>${name}</b><span>${line}</span></label>`;
-  const lab = S.demo ? h`<a class="btn" href="/lab">Open Replay Copilot</a>` : h`<a class="btn discord" href="/auth/login?lab=1">${discordLogo}Sign in to Replay Copilot</a>`;
-  return h`${failed() ? h`<p class="notice" role="alert">${failed()}</p>` : ""}
-  <section class="choose"><h1>What are you here for?</h1>
-    ${side("six", $("link[type='image/png']").href, "6mans", "Play private matches")}${side("lab", "/static/lab.svg", "Replay Copilot", "Learn from your replays")}
-    <div id="about" role="region" aria-label="What each one is"><div><div class="both">
-      <article class="pick-six"><h2>6mans</h2><p>Join a queue, get fair teams and play a best of 3 with people from our Discord. Winning raises your MMR and your rank.</p><div class="actions">${S.demo ? S.demo_users.slice(0, 2).map(u => btn(`Play as ${u.name}`, "demologin", u.id, u.id === "1" ? "go" : "")) : discordButton()}<a class="btn" href="/matches">Matches</a></div></article>
-      <article class="pick-lab"><h2>Replay Copilot <small>beta</small></h2><p>Watch your games in 3D and see what to work on. Add replays yourself, or let the optional Windows app send them and show live stats.</p><div class="actions">${lab}<a class="btn" href="/lab#/live">Live match</a><a class="btn" href="/docs/faq#about-replay-copilot">How it works</a></div></article></div>
-      <p class="more">${S.demo ? "" : h`Both are free and need you to be in our Discord. `}Questions? <a href="/docs/faq">Read the FAQ</a>.</p></div></div>${inviteCard("big")}</section>`;
-}
+/* People who aren't signed in get the front page (landing.js). */
+const choosing = () => S.locked && !stranger();
 function signIn() {
   if (stranger()) return h`<h1>You're not in this server</h1><p class="muted">Only its members can see this. Join it on Discord first, then reload this page.</p>${inviteCard("big")}`;
   const id = !S.demo && wanted();

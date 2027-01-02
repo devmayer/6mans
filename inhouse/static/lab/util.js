@@ -1,3 +1,4 @@
+import { plot } from './plot.js';
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -112,38 +113,5 @@ export function showTip(e, text) {
 export const hideTip = () => { tip.hidden = true; };
 addEventListener('hashchange', hideTip); // it belonged to the page you just left
 
-/** Line chart with crosshair. series: [{name,color,values}], labels: tooltip title per index. */
-/** Charts are redrawn when their box changes size, so text and lines stay sharp while the window is resized. */
-const drawn = new WeakMap(), sizes = new ResizeObserver(all => { for (const { target: el } of all) { const d = drawn.get(el); if (d && el.clientWidth && $('svg', el) && (el.clientWidth !== d.w || d.fill && el.clientHeight !== d.h)) d.again(); } });
-/** height: pixels, or 'fill' for a box that has its own height. */
-export function lineChart(el, series, options) {
-  const { labels, format, height = 240, min, max, xticks = [], pick, marks = [] } = options, fill = height === 'fill';
-  if (!drawn.has(el)) sizes.observe(el); drawn.set(el, { w: el.clientWidth, h: el.clientHeight, fill, again: () => lineChart(el, series, options) });
-  const W = Math.max(220, el.clientWidth || 800), H = fill ? Math.max(70, el.clientHeight) : height, L = 52, R = 12, T = 10, Bm = 24;
-  const all = [...series.flatMap(s => s.values), ...marks.map(m => m[0])].filter(v => v != null), n = series[0].values.length;
-  let lo = min ?? Math.min(...all), hi = max ?? Math.max(...all);
-  if (hi === lo) { hi += 1; lo -= min == null ? 1 : 0; }
-  if (min == null) lo -= (hi - lo) * .08;
-  if (max == null) hi += (hi - lo) * .08;
-  const x = i => L + (W - L - R) * (n > 1 ? i / (n - 1) : .5), y = v => T + (H - T - Bm) * (1 - (v - lo) / (hi - lo));
-  let g = '';
-  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${esc(format(v).replace(/ .*/, ''))}</text>`; }
-  for (const [i, t] of xticks) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(t)}</text>`;
-  for (const [v, t] of marks) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ink2)" stroke-dasharray="5 4"/><text x="${W - R - 4}" y="${y(v) - 5}" text-anchor="end" style="fill:var(--ink)">${esc(t)}</text>`;
-  for (const s of series) {
-    let d = '', pen = false;
-    s.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; });
-    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
-  }
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(series.map(s => s.name).join(' and '))}">${g}<line class="x" y1="${T}" y2="${H - Bm}" stroke="var(--ink2)" visibility="hidden"/></svg>`;
-  const svg = $('svg', el), cross = $('.x', el);
-  const near = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width; return Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1)))); };
-  if (pick) { svg.style.cursor = 'pointer'; svg.onclick = e => pick(near(e)); }
-  svg.onpointermove = e => {
-    const i = near(e);
-    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
-    showTip(e, `${labels(i)}\n` + series.filter(s => !s.quiet && s.values[i] != null).map(s => `${s.name}: ${format(s.values[i])}`).join('\n'));
-    e.stopPropagation();
-  };
-  svg.onpointerleave = () => { cross.setAttribute('visibility', 'hidden'); hideTip(); };
-}
+/** A line graph. series: [{name,color,values}], labels: the words for a point, pick: what a click on it does. */
+export const lineChart = (el, series, options) => plot(el, 'lines', { series, area: series.length === 1, name: series.map(s => s.name).join(' and '), ...options });

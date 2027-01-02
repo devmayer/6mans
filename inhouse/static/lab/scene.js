@@ -100,13 +100,16 @@ export function buildArena(scene, f, pads) {
   });
 }
 
-/** The same stadium for the bigger 4v4 arenas: the stretch happens between the goal and the corners, so those keep their shape. */
+/** The same stadium for the bigger 4v4 arenas. Walls stretch between the goal and the corners, so those keep their shape.
+ *  The floor stays as it is up to the outermost normal pads, because those pads are in the same spots there: only the strip along the walls gets wider. */
 function widen(g) {
   const pull = (v, from, to, add) => { const a = Math.abs(v); return v + Math.sign(v) * add * Math.max(0, Math.min(1, (a - from) / (to - from))); }, v = new THREE.Vector3(), out = new THREE.Group(); g.updateMatrixWorld(true);
   g.traverse(m => {
     if (!m.isMesh) return; const geo = m.geometry.clone().applyMatrix4(m.matrixWorld), src = geo.attributes.position, pos = new Float32Array(src.count * 3);
-    for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i); pos.set([pull(v.x, 1000, 2900, 640), v.y, pull(v.z, 1000, 3900, 768)], i * 3); }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.computeBoundingSphere(); geo.computeBoundingBox();
+    for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i); const x = pull(v.x, 1000, 2900, 640), z = pull(v.z, 1000, 3900, 768), a = Math.abs(v.x), b = Math.abs(v.z), out = Math.max(a / 4096, b / 5120, (a + b) / 8064), k = v.y > 100 ? 1 : Math.max(0, Math.min(1, (out - .905) / .032)); pos.set([v.x + (x - v.x) * k, v.y, v.z + (z - v.z) * k], i * 3); }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    if (m.matrixWorld.determinant() < 0) { const at = geo.index ? Array.from(geo.index.array) : Array.from({ length: src.count }, (_, i) => i); for (let i = 0; i < at.length; i += 3) [at[i], at[i + 1]] = [at[i + 1], at[i]]; geo.setIndex(at); } // the blue half is the orange one mirrored: turned the right way out again
+    geo.computeBoundingSphere(); geo.computeBoundingBox();
     const n = new THREE.Mesh(geo, m.material); Object.assign(n, { visible: m.visible, renderOrder: m.renderOrder, receiveShadow: m.receiveShadow, castShadow: m.castShadow, frustumCulled: m.frustumCulled }); out.add(n);
   });
   return out;

@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 STATIC = Path(__file__).parent / "static"
-SCRIPTS = ("core", "pieces", "queues", "pcards", "leaderboard", "player", "transcripts", "matches", "log", "staff", "features", "support", "icons", "motion", "drawing", "actions",
+SCRIPTS = ("core", "pieces", "queues", "pcards", "leaderboard", "player", "transcripts", "matches", "log", "staff", "landing", "features", "support", "icons", "sidemenu", "plot", "roll", "motion", "drawing", "actions",
            "background")
 KINDS = {"app.js": "text/javascript", "style.css": "text/css", "favicon.png": "image/png",
          "apple-touch-icon.png": "image/png", "favicon.ico": "image/x-icon", "lab.svg": "image/svg+xml"}
@@ -31,7 +31,7 @@ def load(name):
 def index():
     """The page, with each file's address pointing at its latest version."""
     return re.sub(r'(?<=")(?:/static)?/([\w.-]+)(?=")', lambda m: f"{m[0]}?v={load(m[1])[1]}" if m[1] in KINDS else m[0],
-                  (STATIC / "index.html").read_text(encoding="utf-8"))
+                  (STATIC / "index.html").read_text(encoding="utf-8")).replace("{CHARTS}", f"/lab-files/{lab_version()}/charts.js")  # both halves share the graphs
 
 
 def version():

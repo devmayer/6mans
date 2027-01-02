@@ -1,7 +1,7 @@
 // A picture of one session to post: record, run, totals and the stat that stood out. Drawn here, nothing is uploaded.
 import { $, won } from './util.js';
 
-const W = 1080, H = 1240, C = { good: '#39d98a', bad: '#ff8792', ink: '#f1f3f8', soft: '#bcc1d2', blue: '#4db2ff', orange: '#ff9f43' };
+const W = 1080, H = 1240, C = { good: '#39d98a', bad: '#ff8792', ink: '#f1f3f8', soft: '#b3b9ca', blue: '#4db2ff', orange: '#ff9f43' };
 /** o: { name, ses (oldest first), run, note } */
 export function draw(o) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), big = getComputedStyle(document.documentElement).getPropertyValue('--display') || 'Bahnschrift, "Arial Narrow", sans-serif', plain = 'Inter, "Segoe UI", system-ui, sans-serif';
@@ -30,5 +30,5 @@ export async function shareDialog(o) {
     if (e.target.closest('[data-copy]')) try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob() })]); say('Copied. Paste it into Discord.'); } catch { say('Copying was blocked. Use Download instead.'); }
     if (e.target.closest('[data-save]')) { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = `session-${new Date(o.ses[0].epoch * 1000).toLocaleDateString('en-CA')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   };
-  d.onclose = () => d.remove(); addEventListener('hashchange', () => d.close(), { once: true }); document.body.append(d); d.showModal();
+  d.onclose = () => setTimeout(() => d.remove(), 200); addEventListener('hashchange', () => d.close(), { once: true }); document.body.append(d); d.showModal();
 }

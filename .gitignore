@@ -5,3 +5,4 @@ tools/
 __pycache__/
 .pytest_cache/
 *.exe
+node_modules/

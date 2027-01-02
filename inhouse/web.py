@@ -720,6 +720,15 @@ def create_app(main_engine, main_bridge, settings, demo=None, servers=None, box=
             user = await lab_user(request)
             return await zipped(lab.library(*asked(), user))
 
+        @app.get("/api/lab/heat")
+        async def lab_heat(request: Request):
+            user = await lab_user(request)
+            wanted, fetch, work, keep = lab.driving(*asked(), user)
+            games, todo = await asyncio.to_thread(wanted)
+            answer, new = await asyncio.to_thread(work, games, fetch(todo))
+            keep(new)
+            return answer
+
         @app.get("/api/lab/ball/{guid}")
         async def lab_ball(request: Request, guid: str):
             """Where a match is on ballchasing, for anyone who can open it here."""
@@ -735,6 +744,11 @@ def create_app(main_engine, main_bridge, settings, demo=None, servers=None, box=
         async def lab_ranked(request: Request):
             await lab_user(request)
             return await zipped(lab.ranked(*asked()))
+
+        @app.get("/api/lab/mmr/{uid}")
+        async def lab_mmr(request: Request, uid: str):
+            user = await lab_user(request)
+            return lab.climbs(about()["id"], uid, user["id"])
 
         @app.get("/api/lab/groups")
         async def lab_groups(request: Request):

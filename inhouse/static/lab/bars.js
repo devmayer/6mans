@@ -53,14 +53,6 @@ export function nest(e) {
   const card = b.parentElement, on = card.classList.toggle('open'); b.setAttribute('aria-expanded', on); card.querySelector('.nb').inert = !on; opened[on ? 'add' : 'delete'](card.dataset.nest);
 }
 
-const DUEL = ['goals', 'shots', 'assists', 'saves', 'touches', 'o_epic_saves', 'o_clears', 'o_centers', 'o_aerial_hits', 'shooting_pct', 'on_ball', 'demos', 'bpm', 'boost_collected', 'boost_stolen', 'big_pads', 'small_pads', 'avg_speed', 'distance'];
-/** Blue against Orange, one row per stat. The seam shows each side's share. */
-export const duel = (ps, left = 0) => { const rows = against(ps, left); return rows && `<div class="card seams">${rows}</div>`; };
-export function against(ps, left = 0) {
-  const two = teams(ps), a = two[left], b = two[1 - left]; if (!a || !b) return '';
-  return `${DUEL.filter(k => a.s[k] || b.s[k]).map(k => { const x = a.s[k] || 0, y = b.s[k] || 0, w = 100 * x / (x + y); return `<div${HELP[k] ? ` data-tip="${esc(HELP[k])}"` : ''}><u style="width:${w.toFixed(1)}%"></u><b>${fmt(k, x)}</b><span>${k === 'boost_collected' ? 'Boost collected' : STATS[k][0]}</span><b>${fmt(k, y)}</b></div>`; }).join('')}`;
-}
-
 /** Share of time in each third and half, laid out the way the map below it is: Blue's goal on the left. */
 export function zones(p) {
   const row = ks => `<div>${(p.team ? [...ks].reverse() : ks).map(k => `<span data-tip="${STATS[k][0]}: ${cell(k, p.s).replace(/<small>(.*)<\/small>/, '($1)')}"><i class="t${p.team}" style="height:${p.s[k] || 0}%"></i><b>${(p.s[k] || 0).toFixed(1)}%</b></span>`).join('')}</div>`;
@@ -68,3 +60,12 @@ export function zones(p) {
 }
 /** Blue's players on the left, Orange's on the right. */
 export const sides = (ps, card) => `<div class="sides">${[0, 1].map(t => `<div>${ps.map((p, i) => p.team === t ? card(p, i) : '').join('')}</div>`).join('')}</div>`;
+
+const TOPICS = { Attack: ['shots', 'shooting_pct', 'assists', 'o_centers', 'o_aerial_hits'], Defence: ['saves', 'o_epic_saves', 'o_clears', 'demos'], Ball: ['held', 'on_ball', 'touches'], Boost: ['bpm', 'boost_collected', 'boost_stolen', 'big_pads', 'small_pads'], Speed: ['avg_speed', 'pct_supersonic', 'distance'] };
+/** Blue and Orange stat by stat, for the Team against team graph. */
+export function versus(ps, r) {
+  const [a, b] = teams(ps); if (!a || !b) return [];
+  const row = (topic, name, x, y, say, help = '') => ({ topic, name, a: x, b: y, sayA: say(x), sayB: say(y), help }), pc = v => `${Math.round(v)}%`, rows = Object.entries(TOPICS).flatMap(([topic, ks]) => ks.filter(k => a.s[k] || b.s[k]).map(k => row(topic, k === 'boost_collected' ? 'Boost collected' : k === 'held' ? 'Possession' : STATS[k][0], a.s[k] || 0, b.s[k] || 0, v => fmt(k, v), HELP[k])));
+  const more = [['Clear control', r.possession?.team_zero, r.possession?.team_one, 'Only this team near the ball.'], ['Ball in their half', r.ball_half?.team_one_side, r.ball_half?.team_zero_side, 'How long the ball was in the other team\'s half.']].filter(x => x[1] || x[2]).map(([n, x, y, h]) => row('Ball', n, x || 0, y || 0, pc, h));
+  const at = rows.findLastIndex(x => x.topic === 'Ball') + 1; rows.splice(at || rows.length, 0, ...more); return rows;
+}

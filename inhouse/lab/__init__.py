@@ -113,6 +113,7 @@ class Lab:
             CREATE TABLE IF NOT EXISTS sent(server TEXT, user_id TEXT, at REAL);
             CREATE INDEX IF NOT EXISTS sent_by ON sent(server, user_id, at);
             CREATE TABLE IF NOT EXISTS ranked(server TEXT, user_id TEXT, guid TEXT, row TEXT, PRIMARY KEY(server, user_id, guid));
+            CREATE TABLE IF NOT EXISTS heat(server TEXT, user_id TEXT, guid TEXT, data TEXT, PRIMARY KEY(server, user_id, guid));
         """)
         for server, uid, guid, line in self.db.execute("SELECT o.server, o.user_id, o.guid, o.line FROM own o LEFT JOIN ranked r "
                 "ON r.server=o.server AND r.user_id=o.user_id AND r.guid=o.guid WHERE r.guid IS NULL").fetchall():
@@ -541,6 +542,30 @@ class Lab:
         """A function that adds the stored games to `head`. It takes a moment with many games, so it's run in a thread."""
         return lambda: json.dumps(head)[:-1] + ',"games":[' + ",".join(gzip.decompress(r[2]).decode() for r in rows) + "]}"
 
+    def driving(self, server, engine, user, most=3):
+        """Where this player drove, for the 3D season page: what to work out in a thread, and how to keep it. Every game is read
+        once, a few per call as the server is small; the answer says how many are left."""
+        uid, me = user["id"], f"discord:{user['id']}"
+        text, known = self.library(server, engine, user), dict(self.db.execute("SELECT guid, data FROM heat WHERE server=? AND user_id=?", (server, uid)))
+
+        def wanted():
+            games = [g for g in json.loads(text())["games"] if g.get("team") is not None and g["mode"] == "Soccar" and g["size"] <= 3 and not g.get("live")]
+            return games, [g for g in games if g["id"] not in known]
+
+        def work(games, blobs):
+            new = {i: json.dumps(library.driven(blob, me, side)) for i, side, blob in blobs}
+            known.update(new)
+            out = [(None if g["winner"] is None else g["winner"] == g["team"], json.loads(known[g["id"]])) for g in games if g["id"] in known]
+            return {**library.season(out), "left": sum(g["id"] not in known for g in games)}, new
+
+        def fetch(todo):
+            return [(g["id"], g["team"], blob) for g in todo[:most] if (blob := self.game(server, engine, g["id"], "frames", uid))]
+
+        def keep(new):
+            self.db.executemany("INSERT OR REPLACE INTO heat VALUES(?,?,?,?)", [(server, uid, i, d) for i, d in new.items()])
+            self.db.commit()
+        return wanted, fetch, work, keep
+
     def board(self, server, engine):
         """Everyone's numbers from each game, for the leaderboard and the records. The page adds them up."""
         rows, _ = self._list(engine, self.db.execute("SELECT match_id, guid, board FROM games WHERE server=? ORDER BY epoch DESC LIMIT 1000", (server,)).fetchall())
@@ -710,11 +735,28 @@ class Lab:
         found = self.db.execute("SELECT id FROM ball WHERE server=? AND guid=?", (server, guid)).fetchone()
         return found and found[0]
 
+    def _moves(self, server, uid):
+        """{match: [rank before or nothing, rank after]} for one player, from their own app or the staff PC."""
+        key, out = f"discord:{uid}", {}
+        for guid, data in self.db.execute("SELECT guid, data FROM match_ranks WHERE server=? AND instr(data, ?)", (server, f'"{key}"')):
+            rank = json.loads(data).get(key)
+            if rank and rank["after"]:
+                out[guid] = [rank["before"], rank["after"]]
+        for guid, data in self.db.execute("SELECT r.guid, r.data FROM real_games r JOIN marks m ON m.server=r.server AND m.mark=r.mark WHERE r.server=? AND m.user_id=?", (server, uid)):
+            out[guid] = json.loads(data)
+        return out
+
+    def climbs(self, server, uid, viewer):
+        """A player's MMR through their ranked matches: [[when, playlist, before, after, match]]. Others only get the matches that player made public."""
+        moves = self._moves(server, uid)
+        rows = self.db.execute("SELECT r.guid, r.row, o.epoch FROM ranked r JOIN own o ON o.server=r.server AND o.user_id=r.user_id AND o.guid=r.guid "
+            "LEFT JOIN shared s ON s.server=r.server AND s.user_id=r.user_id AND s.guid=r.guid WHERE r.server=? AND r.user_id=? AND r.row!='' AND (?=r.user_id OR s.how='public') ORDER BY o.epoch", (server, uid, viewer))
+        return {"games": [[epoch, f"Ranked {json.loads(row)['l']}", *moves[guid], guid] for guid, row, epoch in rows if guid in moves]}
+
     def _extras(self, server, uid, guids):
         """What your ranked matches did to your rank, and where your matches are on ballchasing."""
         mine, links = set(guids), dict(self.db.execute("SELECT guid, id FROM ball WHERE server=?", (server,)))
-        ranks = self.db.execute("SELECT r.guid, r.data FROM real_games r JOIN marks m ON m.server=r.server AND m.mark=r.mark WHERE r.server=? AND m.user_id=?", (server, uid))
-        return {"mmr": {g: json.loads(d) for g, d in ranks if g in mine}, "ball": {g: b for g, b in links.items() if g in mine}}
+        return {"mmr": {g: d for g, d in self._moves(server, uid).items() if g in mine}, "ball": {g: b for g, b in links.items() if g in mine}}
 
     def real_forget(self, server):
         self.db.execute("DELETE FROM real_games WHERE server=?", (server,))

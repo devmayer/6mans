@@ -242,7 +242,7 @@ export function createViewer(box, r, fr, f, me) {
     const t = k / HZ; let s = null;
     if (t >= 0 && t <= end && sample(t, off, p1, q1)) {
       const at = [p1.x, p1.y, p1.z]; let yaw, tilt = 0, ahead = 1000, up = high + (1000 + dist) * Math.tan(set.angle * Math.PI / 180), sure = 1;
-      if (ballCamAt(c, t) && sample(t, 0, p2)) { const x = p2.x - at[0], y = p2.y - at[1], z = p2.z - at[2], flat = Math.hypot(x, z); yaw = Math.atan2(z, x); tilt = Math.atan2(y * .6, Math.max(flat, 350)); ahead = 700; up = high * .55; sure = .04 + Math.min(1, flat / 500); }
+      if (ballCamAt(c, t) && sample(t, 0, p2)) { const x = p2.x - at[0], y = p2.y - at[1], z = p2.z - at[2], flat = Math.hypot(x, z); yaw = Math.atan2(z, x); tilt = Math.atan2(y * .6, Math.max(flat, 500)); ahead = 700; up = high * .55; sure = .6 + Math.min(1, flat / 500); }
       else { // car cam: behind the way the car points, or behind its flight while it's in the air
         heading.set(1, 0, 0).applyQuaternion(q1); heading.y = 0; if (at[1] > 90 && sample(Math.max(0, t - .1), off, p2)) { const x = at[0] - p2.x, z = at[2] - p2.z, v = Math.hypot(x, z); if (v < 400) { heading.multiplyScalar(40); heading.x += x; heading.z += z; } }
         roof.copy(UP).applyQuaternion(q1); yaw = Math.atan2(heading.z, heading.x); sure = .04 + Math.min(1, heading.length()) * Math.max(0, roof.y); // mid-flip the nose points the wrong way, so that counts for little
@@ -254,18 +254,26 @@ export function createViewer(box, r, fr, f, me) {
   }
   /** The camera's place now, out of the steps around it. Stops at a demo or a kickoff, where the car really does jump. */
   function glide(off, c, set, dist, high) {
-    const here = time * HZ, reach = 1.25 - .5 * set.stiffness, far = .6 * reach, near = .16 * reach, n = Math.ceil(far * HZ), mid = Math.round(here), out = { at: [0, 0, 0], aim: [0, 0, 0, 0], push: [0, 0] }; let wa = 0, wy = 0, wp = 0;
+    const here = time * HZ, reach = 1.25 - .5 * set.stiffness, far = 1.3 * reach, near = .16 * reach, n = Math.ceil(far * HZ), mid = Math.round(here), out = { at: [0, 0, 0], aim: [0, 0, 0, 0], push: [0, 0] }; let wa = 0, wy = 0, wp = 0;
     const first = spot(mid, off, c, set, dist, high); if (!first) return null;
     const add = (s, k, yaw) => { const d = Math.abs(k - here) / HZ, a = d < far ? .5 + .5 * Math.cos(Math.PI * d / far) : 0, p = d < near ? .5 + .5 * Math.cos(Math.PI * d / near) : 0; wa += a; wy += a * s.sure; wp += p; out.aim[0] += a * s.sure * yaw; for (const i of [1, 2, 3]) out.aim[i] += a * s.aim[i]; for (const i of [0, 1]) out.push[i] += a * s.push[i]; for (const i of [0, 1, 2]) out.at[i] += p * s.at[i]; };
     add(first, mid, first.aim[0]);
     for (const way of [-1, 1]) { let was = first, yaw = first.aim[0]; for (let j = 1; j <= n; j++) { const s = spot(mid + way * j, off, c, set, dist, high); if (!s || Math.hypot(s.at[0] - was.at[0], s.at[1] - was.at[1], s.at[2] - was.at[2]) > 260) break; yaw += turn(s.aim[0] - was.aim[0]); add(s, mid + way * j, yaw); was = s; } }
     out.aim = out.aim.map((v, i) => v / (i ? wa : wy)); out.push = out.push.map(v => v / wa); out.at = out.at.map(v => v / wp); return out;
   }
+  // From one player to the next the camera flies over instead of cutting. What's left of the way shrinks while the new car keeps driving.
+  let moving = false, trip = null; const gapAt = new THREE.Vector3(), gapTurn = new THREE.Quaternion(), bit2 = new THREE.Quaternion(), still = new THREE.Quaternion(), shownAt = new THREE.Vector3(), shownTurn = new THREE.Quaternion();
+  function travel(dt) {
+    if (snap || !cars[mode]) trip = null;
+    else if (moving) { gapAt.subVectors(shownAt, cam.position); gapTurn.copy(shownTurn).multiply(bit2.copy(cam.quaternion).invert()); trip = { at: 0, for: Math.min(2, .9 + gapAt.length() / 6000) }; }
+    moving = false; if (trip) { trip.at += dt / trip.for; const u = Math.min(1, trip.at), left = 1 - u * u * u * (u * (6 * u - 15) + 10); cam.position.addScaledVector(gapAt, left); cam.position.y = Math.max(25, cam.position.y); cam.quaternion.premultiply(bit2.copy(still).slerp(gapTurn, left)); if (u === 1) trip = null; }
+    shownAt.copy(cam.position); shownTurn.copy(cam.quaternion);
+  }
   /** Auto follow: the car closest to the ball, without hopping back and forth. */
   function pickCar(now) {
     const gap = c => c.g.visible ? c.g.position.distanceTo(ball.position) : Infinity; let best = -1; cars.forEach((c, n) => { if (best < 0 || gap(c) < gap(cars[best])) best = n; });
     const cur = cars[mode], held = time - since; if (best < 0 || String(best) === mode) return;
-    if (now || !cur || !cur.g.visible || held < 0 || held > 1.5 && gap(cars[best]) < gap(cur) - 350) { mode = String(best); since = time; snap = true; orbit.enabled = false; cam.up.copy(UP); }
+    if (now || !cur || !cur.g.visible || held < 0 || held > 3.5 && gap(cars[best]) < gap(cur) - 600) { if (now || held < 0) snap = true; else moving = true; mode = String(best); since = time; orbit.enabled = false; cam.up.copy(UP); }
   }
   const KNOBS = [['fov', 'FOV', 60, 110, 1], ['distance', 'Distance', 100, 400, 10], ['height', 'Height', 40, 200, 10], ['angle', 'Angle', -15, 0, 1], ['stiffness', 'Stiffness', 0, 1, .05]];
   panel.innerHTML = `<div class="wh"><b>Camera</b><button data-p="hide">Hide</button></div><div class="wb">${camPick}
@@ -339,7 +347,7 @@ export function createViewer(box, r, fr, f, me) {
       const set = lens(c), dist = set.distance + 70, high = set.height + 25, off = 3 + 8 * +mode, key = [mode, view.ball, view.theirs, ...Object.values(set)].join(), fresh = key !== wasKey; if (fresh) spots.clear();
       const go = glide(off, c, set, dist, high) || { at: c.g.position.toArray(), aim, push: [0, 0] };
       // Another ball cam setting swings the camera around the car from wherever it is. Cutting straight across would go through the car.
-      if (snap) swing = 0; else if (fresh) { gapAim = go.aim.map((v, n) => n ? aim[n] - v : turn(aim[0] - v)); swing = 1; }
+      if (snap || moving) swing = 0; else if (fresh) { gapAim = go.aim.map((v, n) => n ? aim[n] - v : turn(aim[0] - v)); swing = 1; }
       wasKey = key; swing = Math.max(0, swing - dt / .6); const left = swing * swing * (3 - 2 * swing); aim = go.aim.map((v, n) => v + gapAim[n] * left);
       dir.set(Math.cos(aim[1]) * Math.cos(aim[0]), Math.sin(aim[1]), Math.cos(aim[1]) * Math.sin(aim[0])); follow.fromArray(go.at);
       want.copy(follow).addScaledVector(dir, -dist); want.y += high; want.x += go.push[0]; want.z += go.push[1]; look.copy(follow).addScaledVector(dir, aim[2]); look.y += aim[3];
@@ -354,7 +362,7 @@ export function createViewer(box, r, fr, f, me) {
     } else if (mode === 'top') { fov(50); cam.up.set(1, 0, 0); cam.position.set(0, Math.max((f.x + 500) / Math.tan(25 * Math.PI / 180), (f.y + 1100) / Math.tan(25 * Math.PI / 180) / cam.aspect), 0); cam.lookAt(0, 0, 0); }
     else if (mode === 'side') { fov(cam.aspect > 1.3 ? 42 : Math.min(78, 55 / cam.aspect)); cam.up.copy(UP); cam.position.set(-f.x * 1.55, 5600, -f.y * 1.6); cam.lookAt(0, 0, 0); }
     else if (mode === 'free') { fly(dt); orbit.update(); cam.position.y = Math.max(20, cam.position.y); }
-    snap = false; placeTags(); lights.update(boosting, boom); if (dust) dust.rotation.y = performance.now() / 260000; bloom.enabled = hq; composer.render();
+    travel(playing ? dt : 1); snap = false; placeTags(); lights.update(boosting, boom); if (dust) dust.rotation.y = performance.now() / 260000; bloom.enabled = hq; composer.render();
   }
   function frame(now) {
     raf = requestAnimationFrame(frame); const raw = now - last, dt = Math.min(.1, raw / 1000); last = now; if (!visible) return;
@@ -399,7 +407,7 @@ export function createViewer(box, r, fr, f, me) {
   el.addEventListener('pointermove', e => { if (grab && Math.hypot(e.clientX - grab[0], e.clientY - grab[1]) > 4) { grab = null; detach(); } }, true);
   const let_go = () => { if (grab) { grab = null; orbit.enabled = mode === 'free'; } }; addEventListener('pointerup', let_go); addEventListener('pointercancel', let_go);
   box.addEventListener('wheel', e => { if (e.target !== el) return; mode === 'free' ? anchor() : detach(); }, { capture: true, passive: true });
-  const camera = v => { if (String(v) === 'free') { if (mode !== 'free') detach(); return; } auto = v === 'auto'; if (auto) { pickCar(true); q('cam').value = 'auto'; return; } mode = String(v); q('cam').value = mode; snap = true; orbit.enabled = mode === 'free'; cam.up.copy(UP); };
+  const camera = v => { if (String(v) === 'free') { if (mode !== 'free') detach(); return; } auto = v === 'auto'; if (auto) { pickCar(true); q('cam').value = 'auto'; return; } const fly = cars[mode] && cars[v]; mode = String(v); q('cam').value = mode; if (fly && playing) moving = true; else snap = true; orbit.enabled = mode === 'free'; cam.up.copy(UP); };
   let sharp = 2; // drawn up to twice as large as the screen and scaled down, which keeps thin lines and far cars crisp. The first thing to go on a slower PC
   const MOST = 9e6; // dots in one picture, a little over 4K
   const quality = () => { const hq = q('fine').checked; lights.quality(hq); size(); };

@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<style>@view-transition { navigation: auto; }</style>
 <title>Replay Copilot · 6Mans</title>
 <link rel="stylesheet" href="{FILES}/style.css">
 <link rel="stylesheet" href="{FILES}/site.css">
 <link rel="modulepreload" href="{FILES}/app.js">
 <link rel="modulepreload" href="{FILES}/icons.js">
 <link rel="modulepreload" href="{FILES}/util.js">
+<link rel="modulepreload" href="{FILES}/plot.js">
 <link rel="modulepreload" href="{FILES}/insights.js">
 <link rel="modulepreload" href="{FILES}/rankcards.js">
 <link rel="modulepreload" href="{FILES}/drill.js">
@@ -24,38 +26,36 @@
 <link rel="modulepreload" href="{FILES}/voice.js">
 <link rel="modulepreload" href="{FILES}/routes.js">
 <link rel="modulepreload" href="{FILES}/shots.js">
-<link rel="modulepreload" href="{FILES}/gaps.js">
+<link rel="modulepreload" href="{FILES}/view.js">
 <link rel="modulepreload" href="{FILES}/kickoff.js">
 <link rel="modulepreload" href="{FILES}/how.js">
-<link rel="modulepreload" href="{FILES}/edge.js">
 <link rel="modulepreload" href="{FILES}/bars.js">
 <link rel="modulepreload" href="{FILES}/share.js">
 <link rel="modulepreload" href="{FILES}/pressure.js">
 <link rel="modulepreload" href="{FILES}/live.js">
+<link rel="modulepreload" href="{FILES}/goallab.js">
 <link rel="modulepreload" href="{FILES}/hits.js">
 <link rel="modulepreload" href="{FILES}/now.js">
-<link rel="modulepreload" href="{FILES}/graph.js">
 <link rel="modulepreload" href="{FILES}/layout.js">
+<link rel="modulepreload" href="{FILES}/roll.js">
 <link rel="modulepreload" href="{FILES}/getcoach.js">
 <link rel="modulepreload" href="{FILES}/typed.js">
 <link rel="modulepreload" href="{FILES}/folder.js">
 <link rel="modulepreload" href="{FILES}/sections.js">
+<link rel="modulepreload" href="{FILES}/sidemenu.js">
+<link rel="modulepreload" href="{FILES}/gaps.js">
 <link rel="modulepreload" href="{FILES}/recap.js">
 <link rel="modulepreload" href="{FILES}/groups.js">
+<link rel="modulepreload" href="{FILES}/longlist.js">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link id="fonts" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Rajdhani:wght@600;700&display=swap">
+<link id="fonts" rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Space+Grotesk:wght@600..700&display=swap">
 <link rel="icon" href="{FILES}/lab.svg" type="image/svg+xml">
 </head>
 <body data-api="/api/lab" class="waiting">
 <canvas id="net" data-bold aria-hidden="true"></canvas>
-<header>
-  <a class="back" href="/" aria-label="Back to 6mans"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><img src="/favicon.ico" alt="" width="24" height="24"><span>6mans</span></a>
-  <a class="brand" href="#/"><img src="{FILES}/lab.svg" alt="" width="30" height="30">Replay Copilot<small class="beta">beta</small></a>
-  <nav class="lab" aria-label="Replay Copilot"><a href="#/" data-nav="games">Games</a><a href="#/stats" data-nav="stats">My stats</a><a href="#/players" data-nav="players">Players</a><a href="#/live" data-nav="live">Live match</a></nav>
-  <div id="qnote" role="status" hidden></div><span id="status" role="status"></span><a class="who" id="who" hidden></a><button type="button" class="quiet" id="out" hidden>Sign out</button>
-</header>
+<aside id="side" aria-label="Menu"><div class="sidehalf"></div><nav aria-label="Main"></nav><div id="qnote" role="status" hidden></div><span id="status" role="status"></span><div class="sidefoot"></div></aside>
 <main id="app"></main>
-<footer><nav aria-label="Footer"><a href="/guide">Docs</a><a href="/docs/faq">FAQ</a><a href="/docs/commands">Commands</a><a href="/features">Features</a><a href="https://github.com/devmayer/replay-copilot/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a><a href="/docs/privacy">Privacy</a><a href="/support">Contact support</a></nav><a class="invite small" href="https://discord.gg/uTEURSVzKZ" target="_blank" rel="noopener"><i class="mark"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg></i><span class="says"><b>our Discord</b><small></small></span><em><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg>Open</em></a><a class="sig" href="https://github.com/devmayer" target="_blank" rel="noopener"><img src="{FILES}/lab.svg" alt="" width="16" height="16">made by mayor</a></footer>
+<footer><nav aria-label="Footer"><a href="/docs/faq">FAQ</a><a href="/docs/commands">Commands</a><a href="/features">Features</a><a href="https://github.com/devmayer/replay-copilot/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a><a href="/docs/privacy">Privacy</a></nav><a class="invite small" href="https://discord.gg/uTEURSVzKZ" target="_blank" rel="noopener"><i class="mark"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg></i><span class="says"><b>our Discord</b><small></small></span><em><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z"/></svg>Open</em></a><a class="sig" href="https://github.com/devmayer" target="_blank" rel="noopener"><img src="{FILES}/lab.svg" alt="" width="16" height="16">made by mayor</a></footer>
 <div id="tip" hidden></div>
 <script type="module" src="{FILES}/app.js"></script>
 <script type="module" src="{FILES}/background.js"></script>

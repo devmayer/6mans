@@ -119,15 +119,9 @@ def row(g, me):
     return out
 
 
-def lift(g, blob):
-    """Kickoffs read before the ball's height was kept: look it up in the saved movement. Returns whether anything changed."""
-    todo = [k for k in g.get("kicks") or [] if k["path"] and len(k["path"][0]) == 2]
-    if not todo or not blob:
-        return False
-    raw = gzip.decompress(blob)
-    size = struct.unpack_from("<I", raw)[0]
-    head, data = json.loads(raw[4:4 + size]), raw[4 + size:]
-    n, stride, t = head["n"], head["stride"], head["t"]
+def columns(head, data):
+    """Reads one number of every saved frame: column(0) is the ball's x, and so on."""
+    n, stride = head["n"], head["stride"]
 
     def column(c):
         if not head.get("pack"):
@@ -137,6 +131,55 @@ def lift(g, blob):
             v = (v + data[i] + (data[n * stride + i] << 8) + 32768) % 65536 - 32768
             out.append(v)
         return out
+    return column
+
+
+WIDE, LONG, CELL = 32, 44, 256  # the field in squares, for driven()
+
+
+def driven(blob, who, side):
+    """Where a player was during live play, in hundredths of a second per square: [all, without boost, at top speed, in the air].
+    Seen from their own goal, so both teams can be added up."""
+    raw = gzip.decompress(blob)
+    size = struct.unpack_from("<I", raw)[0]
+    head, data = json.loads(raw[4:4 + size]), raw[4 + size:]
+    out = [{}, {}, {}, {}]
+    if who not in head["players"]:
+        return out
+    column, c, way = columns(head, data), 3 + 8 * head["players"].index(who), -1 if side else 1
+    x, y, z, boost, t, live = column(c), column(c + 1), column(c + 2), column(c + 7), head["t"], head["live"]
+    for i in range(len(t) - 1):
+        ms = t[i + 1] - t[i]
+        if not live[i] or x[i] == -32768 or x[i + 1] == -32768 or not 0 < ms < 200:
+            continue
+        at = min(LONG - 1, max(0, int(y[i] * way / CELL + LONG / 2))) * WIDE + min(WIDE - 1, max(0, int(x[i] * way / CELL + WIDE / 2)))
+        speed = math.dist((x[i], y[i], z[i]), (x[i + 1], y[i + 1], z[i + 1])) * 1000 / ms
+        for grid, yes in zip(out, (True, boost[i] & 255 < 3, 2200 < speed < 2500, z[i] > 250)):
+            if yes:
+                grid[at] = grid.get(at, 0) + ms
+    return [{k: round(v / 10) for k, v in g.items()} for g in out]
+
+
+def season(games):
+    """Adds up [(won, driven())] for the 3D season page."""
+    sums = {k: [0] * (WIDE * LONG) for k in ("all", "won", "lost", "empty", "fast", "air")}
+    for won, grids in games:
+        for name, grid in [("all", grids[0]), ("empty", grids[1]), ("fast", grids[2]), ("air", grids[3]), *([] if won is None else [("won" if won else "lost", grids[0])])]:
+            to = sums[name]
+            for k, v in grid.items():
+                to[int(k)] += v
+    return {"w": WIDE, "h": LONG, "cell": CELL, "games": len(games), "layers": sums}
+
+
+def lift(g, blob):
+    """Kickoffs read before the ball's height was kept: look it up in the saved movement. Returns whether anything changed."""
+    todo = [k for k in g.get("kicks") or [] if k["path"] and len(k["path"][0]) == 2]
+    if not todo or not blob:
+        return False
+    raw = gzip.decompress(blob)
+    size = struct.unpack_from("<I", raw)[0]
+    head, data = json.loads(raw[4:4 + size]), raw[4 + size:]
+    n, t, column = head["n"], head["t"], columns(head, data)
     x, y, z = column(0), column(1), column(2)
     for k in todo:
         near = [i for i in range(n) if k["rt"] * 1000 <= t[i] <= k["rt"] * 1000 + 9000]
