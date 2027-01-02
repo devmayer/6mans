@@ -121,15 +121,16 @@ class Lab:
         if self.db.execute("PRAGMA user_version").fetchone()[0] < 1:
             self._be_fair()
             self.db.execute("PRAGMA user_version=1")
-        # Kickoff heights for games read before they were kept. Done by work(), a game at a time: all at once is too much for the disk.
+        # Kickoff heights and missing names for games read before those were looked after. Done by work(), a game at a time: all at once is too much for the disk.
         self.unlifted = [(table, *key) for table in ("own", "games") for key in self.db.execute(f"SELECT server, guid{', user_id' if table == 'own' else ''} FROM {table}")] \
-            if self.db.execute("PRAGMA user_version").fetchone()[0] < 2 else []
+            if self.db.execute("PRAGMA user_version").fetchone()[0] < 3 else []
 
     def _lift_next(self):
         table, *key = self.unlifted.pop()
         where = f"server=? AND guid=?{' AND user_id=?' if table == 'own' else ''}"
         squeeze = lambda g: gzip.compress(json.dumps(g, separators=(",", ":")).encode(), 6)
         try:
+            self._name_codes(table, where, key)
             row = self.db.execute(f"SELECT summary, frames FROM {table} WHERE {where}", key).fetchone()
             g = json.loads(gzip.decompress(row[0])) if row else {}
             if row and library.lift(g, row[1]):
@@ -141,7 +142,34 @@ class Lab:
         except (KeyError, TypeError, ValueError, IndexError, OSError, struct.error) as e:  # one odd game must not stop the rest
             log.info("No kickoff heights for one game: %s", e)
         if not self.unlifted:
-            self.db.execute("PRAGMA user_version=2")
+            self.db.execute("PRAGMA user_version=3")
+
+    def _name_codes(self, table, where, key):
+        """Takes account IDs that were shown as names out of a game that's already saved."""
+        row = self.db.execute(f"SELECT summary FROM {table} WHERE {where}", key).fetchone()
+        found = library.codes(json.loads(gzip.decompress(row[0])).get("players", [])) if row else {}
+        if not found:
+            return
+        new = {json.dumps(code): json.dumps(self._seen_as(key[0], key[2], who) if table == "own" else library.unnamed(who)) for code, who in found.items()}
+
+        def clean(raw):
+            text = gzip.decompress(raw).decode()
+            for code, name in new.items():
+                text = text.replace(code, name)
+            return gzip.compress(text.encode(), 6)
+        for name, columns in (("own", ("summary", "line")),) if table == "own" else (("games", ("summary", "slim")), ("lines", ("line",))):
+            for column in columns:
+                for rowid, raw in self.db.execute(f"SELECT rowid, {column} FROM {name} WHERE {where}", key).fetchall():
+                    self.db.execute(f"UPDATE {name} SET {column}=? WHERE rowid=?", (clean(raw), rowid))
+
+    def _seen_as(self, server, uid, who):
+        """What a player with no name in one game was called in this player's other games, the newest first."""
+        for (raw,) in self.db.execute("SELECT line FROM own WHERE server=? AND user_id=? ORDER BY epoch DESC LIMIT 1000", (server, uid)):
+            text = gzip.decompress(raw).decode()
+            for p in json.loads(text).get("players", []) if who in text else []:
+                if p["id"] == who and p["name"] != library.unnamed(who) and who != library.guest(f"epic:{p['name']}") and who != library.guest(f"steam:{p['name']}"):
+                    return p["name"]
+        return library.unnamed(who)
 
     def _be_fair(self):
         """Games read before library.fair existed: drop the mistakes that weren't. One game at a time, as the server is small."""
@@ -265,8 +293,13 @@ class Lab:
 
     def _save_own(self, server, uid, guid, answer, frames):
         line = answer["rows"][uid]  # missing when the player isn't in the game after all
+        summary = answer["summary"]
+        for p in json.loads(summary).get("players", []) if '"Unnamed (' in summary else []:
+            if p["id"].startswith("guest:") and p["name"] == library.unnamed(p["id"]):
+                old, new = json.dumps(p["name"]), json.dumps(self._seen_as(server, uid, p["id"]))
+                summary, line = summary.replace(old, new), line.replace(old, new)
         squeeze = lambda text: gzip.compress(text.encode(), 6)
-        self.db.execute("INSERT OR REPLACE INTO own VALUES(?,?,?,?,?,?,?)", (server, guid, uid, answer["epoch"], squeeze(line), squeeze(answer["summary"]), frames))
+        self.db.execute("INSERT OR REPLACE INTO own VALUES(?,?,?,?,?,?,?)", (server, guid, uid, answer["epoch"], squeeze(line), squeeze(summary), frames))
         self._rank(server, uid, guid, line)
         self._make_room(server, guid)
 

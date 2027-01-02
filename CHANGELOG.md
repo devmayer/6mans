@@ -3,6 +3,14 @@
 What changed in this code. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow
 [Semantic Versioning](https://semver.org). News for players is in `inhouse/sixmans.md` and `inhouse/copilot.md`.
 
+## [1.4.1] - 2027-01-01
+
+### Changed
+
+- Players whose replay has an account code instead of a name get the name from your other games, or "Unnamed". Saved games are corrected too.
+- The app guide's pictures are more than twice as sharp and show the current app. Its text uses the current button names.
+- App card: a failed upload offers Try again instead of saying it's still uploading.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

@@ -41,6 +41,7 @@ function lastMatch(s, wrong) {
   if (m.wanted && s.code) return box('One sign-in, then it uploads', '', '', `<div class="then">${code(s)}</div>`);
   if (m.wanted && !s.on) return box('This match has to come from Epic', `<p>You didn't save the replay, but Epic still has it. Connect once, and the match uploads by itself.</p>${sorry}`, '', `<div class="then">${risk}</div>`);
   if (m.wanted && s.playing) return box('Close Rocket League, and it uploads', '<p>The app gets it from Epic by itself once the game is closed. You can keep playing first. Leave this app open.</p><p class="muted">Want it right now? Press Save Replay in the game.</p>', stop);
+  if (m.wanted && !s.busy && bad) return box("That didn't work", `<p>${esc(s.say)}</p>${sorry}`, `<button class="main big" data-do="recent">${icon('again')}Try again</button>${stop}`);
   if (m.wanted) return box('Uploading your match', `${s.busy ? '<progress></progress>' : ''}<p>${esc(s.say || 'Trying again soon.')}</p>${sorry}`, stop);
   return box(s.on ? 'Upload your recent matches' : 'Upload your last match', `<p>${s.on && !s.playing ? `Gets this one and any others you haven't sent, and uploads them to ${names(s.places)}.` : `It goes to ${names(m.todo)}.`}</p>${no || sorry}`, `<button class="main big" data-do="recent">${icon('send')}${s.on && !s.playing ? 'Upload my recent matches' : 'Upload this match'}</button>${hide}`, links(m) ? `<div class="then row">${links(m)}</div>` : '');
 }

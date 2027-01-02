@@ -27,7 +27,7 @@ You pick who sees the ranked matches the app sends: only you, people with the li
 
 ## Pick recent matches from Epic
 
-Next version: connect Epic, and the app lists your last 20 matches, even ones you never saved. Tick the ones to send and where. It's optional and unofficial, and it doesn't work while Rocket League is open.
+Next version: connect Epic once, then press **Upload my recent matches** at the top of the app. It gets every match you haven't sent, even ones you never saved. **Pick matches** lists your last 20, so you can choose which ones go and where. For ranked matches, everyone's rank in them is sent to 6mans.com too, without account IDs. It's optional and unofficial, and it doesn't work while Rocket League is open.
 
 ## Limits
 

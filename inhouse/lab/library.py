@@ -1,4 +1,5 @@
 """What the match list and the coach know about each game, from one player's point of view. Used here and on 6mans."""
+import hashlib
 import gzip
 import json
 import math
@@ -58,6 +59,20 @@ def fair(g):
                 if (p.get("hc") or {}).get(k):
                     p["hc"][k] = [t for t in p["hc"][k] if t in p["h"][k]]
     return g
+
+
+def guest(account):
+    """What someone is called on the site when nobody recognised them: a fingerprint, never the account ID itself."""
+    return "guest:" + hashlib.sha256(account.encode()).hexdigest()[:12]
+
+
+def unnamed(key):
+    return f"Unnamed ({key.split(':', 1)[1][:4]})"
+
+
+def codes(players):
+    """{account ID shown as a name: that player's id}, for games read before the worker looked out for it."""
+    return {p["name"]: p["id"] for p in players if p["id"].startswith("guest:") and p["id"] == guest(f"{p.get('platform')}:{p['name']}")}
 
 
 def average(rows):

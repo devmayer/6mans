@@ -4,11 +4,11 @@ These come with the next version of the app, except where a fix says otherwise.
 
 ## The log
 
-Press **Log** at the top of the app. It lists when you connected or disconnected 6mans.com, ballchasing and Epic, what was sent, and anything that went wrong: Stats API errors, failed uploads and crashes. The number on the button counts new problems. You can copy it to send to staff. Your keys and sign-ins are never written in it.
+Press **Settings** at the top of the app and scroll to the log. It lists when you connected or disconnected 6mans.com, ballchasing and Epic, what was sent, and anything that went wrong: Stats API errors, failed uploads and crashes. The number on the button counts new problems. You can copy it to send to staff. Your keys and sign-ins are never written in it.
 
 ## The folder
 
-Everything the app keeps is in one folder. Press **Log**, then **Open the app's folder**.
+Everything the app keeps is in one folder. Press **Settings**, then **Open the app's folder**.
 
 | Folder | What's in it |
 |---|---|
@@ -38,7 +38,7 @@ Press **Save Replay** after the game. Then check that the app is connected and w
 Don't turn your protection off. You can [upload replays on the website](/lab#/live/add) instead. Only live stats need the app. The [FAQ](/docs/faq) says more.
 
 ? How do I remove it?
-Disconnect it on the [Live match](/lab#/live) page, untick **Start with Windows** in the app's Options if you turned it on, press **Quit**, then delete the file and its folder.
+Disconnect it on the [Live match](/lab#/live) page, untick **Start with Windows** in the app's Settings if you turned it on, press **Quit**, then delete the file and its folder.
 
 ? It's still broken. Who can help?
-Fill in the [support form](/support). mayor gets it on Discord and reaches out within 24 hours. In the app, **Help** opens the same form with your version filled in. Press **Log**, then **Copy it**, and paste that in too.
+Fill in the [support form](/support). mayor gets it on Discord and reaches out within 24 hours. In the app, **Help** opens the same form with your version filled in. Press **Settings**, copy the log, and paste that in too.

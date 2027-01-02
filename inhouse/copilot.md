@@ -1,5 +1,15 @@
 # What the bot posts in copilot-log. Newest first. Each heading is posted once, so add a new heading for each update.
 
+## Replay Copilot: real names instead of long codes
+
+- Fixed: in some private matches Rocket League saves an account code where the player's name should be, and the site showed that code. It now shows the name from your other games with that player, or "Unnamed" when there isn't one.
+- Games already on the site are corrected by themselves.
+
+## Replay Copilot: sharper guide pictures
+
+- **The app's setup guide** has new pictures, more than twice as sharp, showing the current version of the app.
+- The guide now uses the names of the buttons as they are today, and says the download is coming soon.
+
 ## Replay Copilot: resizable stats and a new Players page
 
 - **Drag the edge of the stats** beside a 3D replay to make them wider or narrower. The 3D view resizes with it, and the width is kept. Double-click to reset.

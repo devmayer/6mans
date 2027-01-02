@@ -795,10 +795,45 @@ def test_older_games_get_heights_one_at_a_time_and_only_once(tmp_path):
     while lab.unlifted:
         assert lab.db.execute("PRAGMA user_version").fetchone()[0] == 1
         lab._lift_next()
-    assert lab.db.execute("PRAGMA user_version").fetchone()[0] == 2 and lab.db.execute("SELECT COUNT(*) FROM games").fetchone()[0] == 2
+    assert lab.db.execute("PRAGMA user_version").fetchone()[0] == 3 and lab.db.execute("SELECT COUNT(*) FROM games").fetchone()[0] == 2
     lab.db.close()
     lab = Lab(tmp_path)
     assert not lab.unlifted
+    lab.db.close()
+
+
+def test_account_codes_are_never_shown_as_names(tmp_path):
+    from inhouse.lab import library
+    known, new, lab = "ef6a" * 8, "8958" * 8, Lab(tmp_path)
+
+    def players(*pairs):
+        return [{"id": library.guest(f"epic:{code}"), "name": name, "platform": "epic"} for code, name in pairs]
+
+    def save(guid, epoch, people):
+        text = json.dumps({"id": guid, "players": people})
+        lab._save_own("9", "2", guid, {"epoch": epoch, "summary": text, "rows": {"2": json.dumps({"id": guid, "players": [{k: p[k] for k in ("id", "name")} for p in people]})}}, b"")
+
+    def names(guid, column):
+        return [p["name"] for p in json.loads(gzip.decompress(lab.db.execute(f"SELECT {column} FROM own WHERE guid=?", (guid,)).fetchone()[0]))["players"]]
+    save("OLD", 5, players((known, known), (new, new)))  # saved before this was looked after
+    save("NAMED", 6, players((known, "Marlow")))
+    put(lab)
+    text = gzip.compress(json.dumps({"players": players((new, new))}).encode())
+    lab.db.execute("UPDATE games SET summary=?, slim=?", (text, text))
+    lab.db.execute("UPDATE lines SET line=?", (text,))
+    lab.db.execute("PRAGMA user_version=2")
+    lab.db.close()
+    lab = Lab(tmp_path)
+    while lab.unlifted:
+        lab._lift_next()
+    nobody = library.unnamed(library.guest(f"epic:{new}"))
+    assert names("OLD", "summary") == names("OLD", "line") == ["Marlow", nobody] and names("NAMED", "line") == ["Marlow"]
+    save("NEXT", 7, players((known, library.unnamed(library.guest(f"epic:{known}"))), (new, nobody)))  # what the worker writes now
+    assert names("NEXT", "summary") == names("NEXT", "line") == ["Marlow", nobody]
+    for table, columns in (("own", ("summary", "line")), ("games", ("summary", "slim")), ("lines", ("line",))):
+        for column in columns:
+            for (raw,) in lab.db.execute(f"SELECT {column} FROM {table}"):
+                assert known.encode() not in gzip.decompress(raw) and new.encode() not in gzip.decompress(raw)
     lab.db.close()
 
 

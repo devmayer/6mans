@@ -36,7 +36,8 @@ def who_is_who(players, rows):
         if len(fits) == 1:
             out[p["id"]] = f"discord:{fits[0]['id']}", fits[0]["called"]
         else:
-            out[p["id"]] = "guest:" + hashlib.sha256(p["id"].encode()).hexdigest()[:12], p["name"]
+            guest = library.guest(p["id"])  # some private matches have the account ID where the name should be
+            out[p["id"]] = guest, library.unnamed(guest) if p["name"] == p["id"].split(":", 1)[1] else p["name"]
     return out
 
 
